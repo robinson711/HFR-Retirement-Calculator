@@ -32,6 +32,11 @@ export interface TaxInput {
    * $3,000 or premiums. Federal only; it can't exceed the pension and 457(b)/pre-tax income it comes out of.
    */
   psoExclusion?: number;
+  /**
+   * Pay Alabama taxes that federal doesn't: RSA member contributions, which are picked up under IRC 414(h) and so left
+   * out of federal wages but not out of Alabama wages (State Comptroller W-2 memo).
+   */
+  alabamaOnlyWages?: number;
 }
 
 export interface TaxResult {
@@ -113,7 +118,7 @@ export function computeTax(input: TaxInput): TaxResult {
   // Alabama: pension and Social Security exempt.
   const exclusion = ruleValue<number>('tax:alabama.retirementExclusion');
   const alRetirement = Math.max(0, input.pretaxWithdrawals - exclusion * input.over65Count);
-  const alGross = input.wages + alRetirement + input.capitalGains;
+  const alGross = input.wages + Math.max(0, input.alabamaOnlyWages ?? 0) + alRetirement + input.capitalGains;
   const alStd = ruleValue<Record<FilingStatus, number>>('tax:alabama.standardDeduction')[filing];
   const alPersonal = ruleValue<Record<FilingStatus, number>>('tax:alabama.personalExemption')[filing];
   const alTaxable = Math.max(0, alGross - federal - alStd - alPersonal);
