@@ -147,6 +147,49 @@
       "url": "https://www.irs.gov/publications/p575",
       "asOf": "2026-11-25",
       "note": "The 2026 draft (Oct 2, 2026) keeps the same $3,000 rule."
+    },
+    "al-comptroller-w2-2025": {
+      "title": "2025 Wage and Tax Statement (Form W-2) memo",
+      "publisher": "State of Alabama, Office of the State Comptroller",
+      "url": "https://comptroller.alabama.gov/wp-content/uploads/2026/02/2025-Wage-and-Tax-MEMO-W-2.pdf",
+      "asOf": "2026-12-02",
+      "note": "Written for State of Alabama payroll. Shows how RSA retirement (414(h)) and deferred compensation deductions are treated in each W-2 box."
+    },
+    "al-code-40-18-14-1": {
+      "title": "Code of Alabama 40-18-14.1, Deferred compensation plans",
+      "publisher": "State of Alabama",
+      "url": "https://law.justia.com/codes/alabama/2022/title-40/chapter-18/article-1/section-40-18-14-1/",
+      "asOf": "2026-12-02"
+    },
+    "al-admin-810-3-19-04": {
+      "title": "Ala. Admin. Code 810-3-19-.04, Defined Benefit Plans",
+      "publisher": "Alabama Department of Revenue",
+      "url": "https://admincode.alaleg.gov/api/rule/810-3-19-.04",
+      "asOf": "2026-12-02"
+    },
+    "rsa-tax-letter": {
+      "title": "RSA tax reporting memo to retirees",
+      "publisher": "Retirement Systems of Alabama",
+      "url": "https://www.rsa-al.gov/uploads/files/2020_Retired_letter.pdf",
+      "asOf": "2026-12-02"
+    },
+    "ssa-pensions": {
+      "title": "Retirement Benefits: Pensions, annuities, and other income",
+      "publisher": "Social Security Administration",
+      "url": "https://ssa.gov/benefits/retirement/planner/annuities.html",
+      "asOf": "2026-12-02"
+    },
+    "irs-tc410": {
+      "title": "Topic no. 410, Pensions and annuities",
+      "publisher": "Internal Revenue Service",
+      "url": "https://www.irs.gov/taxtopics/tc410",
+      "asOf": "2026-12-02"
+    },
+    "irs-tc751": {
+      "title": "Topic no. 751, Social Security and Medicare withholding rates",
+      "publisher": "Internal Revenue Service",
+      "url": "https://www.irs.gov/taxtopics/tc751",
+      "asOf": "2026-12-02"
     }
   }
 }

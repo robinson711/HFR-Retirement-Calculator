@@ -36,6 +36,8 @@ import { DEFAULT_MORTALITY, estimatedFactors, lifeAnnuity, lifeExpectancy, optio
 import { claimingFactor, estimatePia, fullRetirementAgeMonths, type PiaEstimate } from './socialSecurity';
 import { deferralRoom, leavePayout, type DeferralRoom } from './leavePayout';
 import { computeTax, type FilingStatus } from './tax';
+import { takeHome, type TakeHomeResult } from './takeHome';
+import { ruleValue } from './rules';
 
 export const SCHEDULE = schedule as SalarySchedule;
 
@@ -136,6 +138,8 @@ export interface ScenarioInputs {
   };
   /** mortgageRate: the loan's interest rate, used to estimate the balance left when you retire. */
   expenses: { core: number; healthPre65: number; healthPost65: number; mortgageAnnual: number; mortgagePayoffYear: number; mortgageRate?: number };
+  /** Health insurance premiums taken from the check, per month in today's dollars: now, and as a retiree before 65. */
+  takeHome: { healthNowMonthly: number; healthRetiredMonthly: number };
   preset: PresetName;
   assumptions: Assumptions;
   monteCarloPaths: number;
@@ -221,6 +225,7 @@ export function defaultInputs(today: YearMonth = { year: 2026, month: 11 }): Sce
       spouse: { include: true, claimAge: 67, source: 'estimate', fraMonthly: 0, pastYears: 10, pastAverage: 45000, currentEarnings: 50000, stopAge: 62 },
     },
     expenses: { core: 60000, healthPre65: 14000, healthPost65: 7000, mortgageAnnual: 18000, mortgagePayoffYear: 2045, mortgageRate: 0.04 },
+    takeHome: { healthNowMonthly: 0, healthRetiredMonthly: 0 },
     preset: 'base',
     assumptions: { ...PRESETS.base, longevityAge: 95, pensionCola: 0 },
     monteCarloPaths: 1000,
@@ -1148,6 +1153,45 @@ export function plopCumulative(pension: PensionResult, annualReturn: number, inf
     fund = fund * (1 + annualReturn) - pension.plop.monthlyReduction * 12;
   }
   return rows;
+}
+
+export interface TakeHomeView extends TakeHomeResult {
+  /** Fiscal year of the last full year of pay compared. */
+  fiscalYear: number;
+  retirementYear: number;
+  healthEntered: boolean;
+}
+
+/**
+ * Last full fiscal year of pay vs. the first year of pension, both in the dollars of the retirement year.
+ * Taxes are figured as if this were the household's only income.
+ */
+export function takeHomeComparison(inputs: ScenarioInputs, pension: PensionResult): TakeHomeView {
+  const last = pension.salary[pension.salary.length - 1];
+  const retirementYear = pension.retirementDate.year;
+  const deflator = Math.pow(1 + inputs.assumptions.inflation, Math.max(0, retirementYear - inputs.today.year));
+  const held = heldAccounts(inputs.accounts).filter((a) => a.owner === 'member');
+  const contrib = (kind: AccountKind) => held.filter((a) => a.kind === kind).reduce((sum, a) => sum + a.contribution, 0) * deflator;
+  const health = inputs.takeHome ?? { healthNowMonthly: 0, healthRetiredMonthly: 0 };
+  const retiredPremiums = health.healthRetiredMonthly * 12 * deflator;
+  const pso = inputs.psoPremiumExclusion ? Math.min(ruleValue<number>('tax:federal.psoPremiumExclusion'), retiredPremiums) : 0;
+  const result = takeHome({
+    filing: inputs.filing,
+    calendarYear: retirementYear,
+    deflator,
+    over65Count: pension.ageAtRetirement >= 65 ? 1 : 0,
+    working: {
+      gross: last?.gross ?? 0,
+      rsaContribution: (last?.earnable ?? 0) * tierRules(inputs.member.tier).contributionRate,
+      traditional457: contrib('457b'),
+      roth457: contrib('roth457'),
+      socialSecurityCovered: inputs.socialSecurity.cityJobCovered,
+      socialSecurityMax: ruleValue<number>('social-security:taxableMax') * deflator,
+      healthPremiums: health.healthNowMonthly * 12 * deflator,
+    },
+    retired: { pension: pension.finalMonthly * 12, healthPremiums: retiredPremiums, psoExclusion: pso },
+  });
+  return { ...result, fiscalYear: last?.fiscalYear ?? fiscalYearOf(inputs.today), retirementYear, healthEntered: health.healthNowMonthly > 0 || health.healthRetiredMonthly > 0 };
 }
 
 export const monthsLabel = (m: number) => `${Math.floor(m / 12)} years ${m % 12} months`;

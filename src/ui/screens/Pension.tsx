@@ -6,6 +6,7 @@ import { PlopChart, PurchasingPowerChart } from '../charts';
 import { Assumptions, KeyNumber, MonthYearField, MoneyField, Note, NumberField, PercentField, Section, SelectField, SettingLine, ShowMath, Table, Toggle } from '../components';
 import { cents, dollars, k, monthly, pct, years, ym } from '../format';
 import { LeavePayout } from './LeavePayout';
+import { TakeHome } from './TakeHome';
 import type { Setter } from './You';
 
 export function Pension({ inputs, result, set, onEditSchedule }: { inputs: ScenarioInputs; result: ScenarioResult; set: Setter; onEditSchedule?: () => void }) {
@@ -72,6 +73,8 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           ])}
         />
       </ShowMath>
+
+      <TakeHome inputs={inputs} pension={p} set={set} />
 
       <Section title="Survivor options" who="beneficiary">
         <p className="lead">

@@ -379,3 +379,4 @@ details.letter-panel .letter-title { flex: 1 1 auto; }
 .letter-status.on { background: var(--letter); color: var(--letter-bg); border-color: var(--letter); }
 details.letter-panel > p { color: var(--text); }
 details.letter-panel input { border-color: var(--letter-border); }
+.takehome-stops { margin-top: 16px; }

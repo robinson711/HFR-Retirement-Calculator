@@ -137,6 +137,54 @@
       "source": "irs-pub-575",
       "citation": "IRC 402(l); IRS Publication 575, Insurance Premiums for Retired Public Safety Officers",
       "status": "verified"
+    },
+    "payroll.socialSecurityRate": {
+      "label": "Social Security tax on wages (employee share)",
+      "value": 0.062,
+      "unit": "of wages up to the Social Security maximum taxable earnings; only if the job is covered by Social Security",
+      "source": "irs-tc751",
+      "citation": "IRS Topic 751; IRC 3101(a)",
+      "status": "verified"
+    },
+    "payroll.medicareRate": {
+      "label": "Medicare tax on wages (employee share)",
+      "value": 0.0145,
+      "unit": "of all wages; state and local employees hired after March 31, 1986 pay it even without Social Security coverage. The extra 0.9% over $250,000 (joint) is ignored",
+      "source": "irs-tc751",
+      "citation": "IRS Topic 751; IRC 3101(b)",
+      "status": "verified"
+    },
+    "payroll.pensionNotWages": {
+      "label": "Pension payments are not wages: no Social Security or Medicare tax comes out of them",
+      "value": true,
+      "unit": "",
+      "source": "ssa-pensions",
+      "citation": "SSA: pension payments and annuities are not earnings for Social Security purposes; you may pay income tax, but not Social Security taxes",
+      "status": "verified"
+    },
+    "payroll.rsaContributionTax": {
+      "label": "RSA member contributions: left out of federal taxable wages, but taxed by Alabama and subject to Social Security and Medicare",
+      "value": { "federal": false, "alabama": true, "fica": true },
+      "unit": "true = taxed while you contribute. Read from the W-2 box formulas for State payroll; City of Huntsville payroll is assumed to work the same way",
+      "source": "al-comptroller-w2-2025",
+      "citation": "2025 W-2 memo: Def Ret 414(H) 'is deferred for Federal taxable purposes'; it is subtracted for box 1 but not for boxes 3, 5 or 16",
+      "status": "estimate"
+    },
+    "payroll.457bDeferralTax": {
+      "label": "Traditional 457(b) deferrals: left out of federal and Alabama taxable wages, still subject to Social Security and Medicare",
+      "value": { "federal": false, "alabama": false, "fica": true },
+      "unit": "true = taxed while you contribute. Roth 457(b) contributions are taxed by all three",
+      "source": "al-comptroller-w2-2025",
+      "citation": "2025 W-2 memo: deferred compensation 'is deferred for Federal and State taxable purposes'; Code of Alabama 40-18-14.1",
+      "status": "verified"
+    },
+    "payroll.pensionWithholding": {
+      "label": "Federal income tax is withheld from the RSA pension; Alabama tax is not",
+      "value": true,
+      "unit": "you choose the federal amount on Form W-4P; RSA benefits are exempt from Alabama income tax for Alabama residents",
+      "source": "irs-tc410",
+      "citation": "IRS Topic 410: the taxable part of pension payments is generally subject to federal withholding (Form W-4P); RSA memo: benefits are 'exempt from Alabama Income Tax'; Ala. Admin. Code 810-3-19-.04",
+      "status": "verified"
     }
   }
 }
