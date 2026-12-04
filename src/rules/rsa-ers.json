@@ -43,11 +43,19 @@
       "status": "verified"
     },
     "tier1.contributionFLC": {
-      "label": "Tier 1 (and converted Tier 2) firefighter contribution rate",
+      "label": "Tier 1 firefighter contribution rate (City of Huntsville)",
+      "value": 0.06,
+      "unit": "fraction of earnable compensation",
+      "source": "user",
+      "citation": "Confirmed by a Huntsville Fire and Rescue member 2026-12-04: Tier 1 pays 6%. Local employers could choose not to adopt the 2011 increase to 8.5% (Act 2011-676).",
+      "status": "user-confirmed"
+    },
+    "tier2converted.contributionFLC": {
+      "label": "Converted Tier 2 firefighter contribution rate (Act 2022-348)",
       "value": 0.085,
       "unit": "fraction of earnable compensation",
       "source": "act-2022-348",
-      "citation": "Act 2022-348 page: Tier II members pay 8.5% for firefighters",
+      "citation": "Act 2022-348 page: Tier II members pay 8.5% for firefighters; confirmed by a Huntsville Fire and Rescue member",
       "status": "verified"
     },
     "tier2.benefitFactor": {

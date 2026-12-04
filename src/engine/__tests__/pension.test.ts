@@ -44,3 +44,12 @@ describe('RSA ERS pension formula', () => {
     expect(r.afs).toBeCloseTo(120000, 6);
   });
 });
+
+describe('member contribution rate by tier', () => {
+  it('is 6% for Tier 1, 8.5% for converted Tier 2 and 7% for Tier 2', async () => {
+    const { tierRules } = await import('../pension');
+    expect(tierRules('tier1').contributionRate).toBe(0.06);
+    expect(tierRules('tier2-converted').contributionRate).toBe(0.085);
+    expect(tierRules('tier2').contributionRate).toBe(0.07);
+  });
+});
