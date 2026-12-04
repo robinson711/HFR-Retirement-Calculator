@@ -190,6 +190,51 @@
       "publisher": "Internal Revenue Service",
       "url": "https://www.irs.gov/taxtopics/tc751",
       "asOf": "2026-12-02"
+    },
+    "coh-active-rates-2026": {
+      "title": "2026 City of Huntsville Employee Benefit Rates, Active Employee Bi-Weekly Deduction",
+      "publisher": "City of Huntsville Human Resources",
+      "url": "https://www.huntsvilleal.gov/government/jobs/benefits-compensation/",
+      "asOf": "2026-01-01",
+      "note": "Copy supplied by the user. Premiums are taken out before tax (per user)."
+    },
+    "coh-retiree-rates-2026": {
+      "title": "City of Huntsville Retirement Insurance Rates, January 1 - December 31, 2026, and Retirement Insurance Benefits FAQs",
+      "publisher": "City of Huntsville Human Resources",
+      "url": "https://www.huntsvilleal.gov/government/jobs/benefits-compensation/",
+      "asOf": "2026-01-01",
+      "note": "Copies supplied by the user."
+    },
+    "cms-2027-partb": {
+      "title": "2027 Medicare Parts A & B Premiums and Deductibles",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "url": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
+      "asOf": "2026-11-17"
+    },
+    "cms-2027-landscape": {
+      "title": "2027 Medicare Advantage and Part D Landscape, state fact sheets (Alabama)",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "url": "https://www.cms.gov/files/document/2027-medicare-advantage-part-d-landscape-state-state-fact-sheets.pdf",
+      "asOf": "2026-09-28"
+    },
+    "kiplinger-2027-medicare": {
+      "title": "What You Will Pay for Medicare in 2027",
+      "publisher": "Kiplinger",
+      "url": "https://www.kiplinger.com/retirement/medicare/what-you-will-pay-for-medicare-in-2027",
+      "asOf": "2026-11-18"
+    },
+    "moneygeek-al-medigap": {
+      "title": "Best Medicare Supplement Plans in Alabama (2026)",
+      "publisher": "MoneyGeek",
+      "url": "https://www.moneygeek.com/insurance/health/best-medicare-supplement-alabama",
+      "asOf": "2026-08-13"
+    },
+    "tarcog-ship": {
+      "title": "The ABC's (& D) of Medicare",
+      "publisher": "TARCOG Area Agency on Aging, State Health Insurance Assistance Program (SHIP)",
+      "url": "https://www.tarcog.us/",
+      "asOf": "2024-01-01",
+      "note": "Copy supplied by the user. Free, unbiased Medicare counseling: 256-830-0818."
     }
   }
 }

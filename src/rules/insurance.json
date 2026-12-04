@@ -1,0 +1,299 @@
+{
+  "id": "insurance",
+  "version": "2026-12-04",
+  "rules": {
+    "city.active.medical": {
+      "label": "2026 City of Huntsville active employee health premium (BCBS/BHS), Wellness and Non-Tobacco rate",
+      "value": {
+        "ppo": {
+          "self": 53.26,
+          "spouse": 117.8,
+          "children": 88.04,
+          "family": 137.34
+        },
+        "hdhp": {
+          "self": 46.5,
+          "spouse": 103.06,
+          "children": 77.19,
+          "family": 120.02
+        }
+      },
+      "unit": "$ per bi-weekly paycheck, taken out before tax",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 City of Huntsville Employee Benefit Rates, Active Employee Bi-Weekly Deduction",
+      "status": "verified"
+    },
+    "city.active.surcharge": {
+      "label": "2026 active surcharges: Regular (no Wellness) rate, and tobacco use",
+      "value": {
+        "regular": 11.54,
+        "tobacco": 23.08
+      },
+      "unit": "$ per bi-weekly paycheck",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 Active Employee Bi-Weekly Deduction: Regular minus Wellness, and Wellness Tobacco minus Wellness Non-Tobacco",
+      "status": "verified"
+    },
+    "city.active.dental": {
+      "label": "2026 active Delta Dental premium",
+      "value": {
+        "self": 17.28,
+        "plus1": 35.56,
+        "family": 42.22
+      },
+      "unit": "$ per bi-weekly paycheck",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 Active Employee Bi-Weekly Deduction, Delta Dental",
+      "status": "verified"
+    },
+    "city.active.vision": {
+      "label": "2026 active VSP Vision premium",
+      "value": {
+        "self": 3.29,
+        "plus1": 6.27,
+        "family": 8.88
+      },
+      "unit": "$ per bi-weekly paycheck",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 Active Employee Bi-Weekly Deduction, VSP Vision",
+      "status": "verified"
+    },
+    "city.voluntary.accident": {
+      "label": "2026 The Standard (formerly Allstate) off-the-job accident premium",
+      "value": {
+        "low": {
+          "self": 5.38,
+          "spouse": 7.88,
+          "children": 10.86,
+          "family": 13.56
+        },
+        "high": {
+          "self": 6.48,
+          "spouse": 9.42,
+          "children": 13.1,
+          "family": 16.38
+        }
+      },
+      "unit": "$ per bi-weekly paycheck, after tax",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 Active Employee Bi-Weekly Deduction, Allstate OTJ Accident Plans",
+      "status": "verified"
+    },
+    "city.voluntary.cancer": {
+      "label": "2026 The Standard (formerly Allstate) cancer premium",
+      "value": {
+        "low": {
+          "self": 7.54,
+          "spouse": 11.68,
+          "children": 10.66,
+          "family": 14.78
+        },
+        "median": {
+          "self": 11.54,
+          "spouse": 17.76,
+          "children": 16.26,
+          "family": 22.5
+        },
+        "high": {
+          "self": 13.34,
+          "spouse": 20.88,
+          "children": 19.0,
+          "family": 26.52
+        }
+      },
+      "unit": "$ per bi-weekly paycheck, after tax",
+      "source": "coh-active-rates-2026",
+      "citation": "2026 Active Employee Bi-Weekly Deduction, Allstate Cancer Plans",
+      "status": "verified"
+    },
+    "city.voluntary.retireeSameRate": {
+      "label": "Accident and cancer policies continue in retirement at the same group rate, billed by the company",
+      "value": true,
+      "unit": "assumed monthly premium = bi-weekly x 26 / 12",
+      "source": "coh-retiree-rates-2026",
+      "citation": "Retirement Insurance Benefits FAQs: you will receive an offer to continue your policy at group rates",
+      "status": "estimate"
+    },
+    "city.payPeriods": {
+      "label": "Bi-weekly paychecks per year",
+      "value": 26,
+      "unit": "paychecks",
+      "source": "coh-active-rates-2026",
+      "citation": "Bi-weekly deduction schedule",
+      "status": "verified"
+    },
+    "city.retiree.medical": {
+      "label": "2026 City of Huntsville retiree health premium (BCBS), Wellness rate, non-tobacco",
+      "value": {
+        "ppo": {
+          "self": 473.43,
+          "spouse": 958.37,
+          "children": 713.11,
+          "family": 1113.35
+        },
+        "hdhp": {
+          "self": 415.66,
+          "spouse": 842.34,
+          "children": 628.34,
+          "family": 942.64
+        }
+      },
+      "unit": "$ per month; ends for each person at Medicare eligibility or age 65, whichever is first",
+      "source": "coh-retiree-rates-2026",
+      "citation": "City of Huntsville Retirement Insurance Rates, January 1 - December 31, 2026",
+      "status": "verified"
+    },
+    "city.retiree.surcharge": {
+      "label": "2026 retiree surcharges: Regular (no Wellness) rate, and tobacco use",
+      "value": {
+        "regular": 25,
+        "tobacco": 50
+      },
+      "unit": "$ per month",
+      "source": "coh-retiree-rates-2026",
+      "citation": "2026 Retirement Insurance Rates: PPO Regular minus PPO Wellness, and PPO Wellness Tobacco minus PPO Wellness",
+      "status": "verified"
+    },
+    "city.retiree.dental": {
+      "label": "2026 retiree Delta Dental premium (billed by Morgan White); no age limit",
+      "value": {
+        "self": 40.45,
+        "plus1": 80.04,
+        "family": 94.47
+      },
+      "unit": "$ per month",
+      "source": "coh-retiree-rates-2026",
+      "citation": "2026 Retirement Insurance Rates, Dental",
+      "status": "verified"
+    },
+    "city.retiree.vision": {
+      "label": "2026 retiree VSP Vision premium (billed by VSP); no age limit",
+      "value": {
+        "self": 7.13,
+        "plus1": 13.58,
+        "family": 19.23
+      },
+      "unit": "$ per month",
+      "source": "coh-retiree-rates-2026",
+      "citation": "2026 Retirement Insurance Rates, Vision",
+      "status": "verified"
+    },
+    "city.retiree.life": {
+      "label": "2026 retiree $20,000 Lincoln life insurance premium; ends the first of the month you turn 65",
+      "value": 8.8,
+      "unit": "$ per month (free while working)",
+      "source": "coh-retiree-rates-2026",
+      "citation": "2026 Retirement Insurance Rates, $20,000 Life Insurance; Retirement Insurance Benefits FAQs, Retiree Life Insurance",
+      "status": "verified"
+    },
+    "medicare.year": {
+      "label": "Year of the Medicare figures below",
+      "value": 2027,
+      "unit": "calendar year; later years grow with the inflation assumption",
+      "source": "cms-2027-partb",
+      "citation": "CMS fact sheet, November 17, 2026",
+      "status": "verified"
+    },
+    "medicare.partB": {
+      "label": "2027 standard Medicare Part B premium",
+      "value": 209.4,
+      "unit": "$ per month per person, usually taken from Social Security",
+      "source": "cms-2027-partb",
+      "citation": "2027 Medicare Parts A & B Premiums and Deductibles",
+      "status": "verified"
+    },
+    "medicare.partBDeductible": {
+      "label": "2027 Medicare Part B deductible",
+      "value": 292,
+      "unit": "$ per year per person",
+      "source": "cms-2027-partb",
+      "citation": "2027 Medicare Parts A & B Premiums and Deductibles",
+      "status": "verified"
+    },
+    "medicare.partADeductible": {
+      "label": "2027 Medicare Part A hospital deductible",
+      "value": 1776,
+      "unit": "$ per benefit period",
+      "source": "cms-2027-partb",
+      "citation": "2027 Medicare Parts A & B Premiums and Deductibles",
+      "status": "verified"
+    },
+    "medicare.irmaa": {
+      "label": "2027 income-related monthly adjustment (IRMAA), by 2025 modified adjusted gross income",
+      "value": [
+        {
+          "single": 112000,
+          "mfj": 224000,
+          "partB": 0,
+          "partD": 0
+        },
+        {
+          "single": 141000,
+          "mfj": 282000,
+          "partB": 83.7,
+          "partD": 15.4
+        },
+        {
+          "single": 177000,
+          "mfj": 354000,
+          "partB": 209.4,
+          "partD": 39.7
+        },
+        {
+          "single": 212000,
+          "mfj": 424000,
+          "partB": 335.0,
+          "partD": 64.0
+        },
+        {
+          "single": 500000,
+          "mfj": 750000,
+          "partB": 460.6,
+          "partD": 88.3
+        },
+        {
+          "single": null,
+          "mfj": null,
+          "partB": 502.4,
+          "partD": 96.4
+        }
+      ],
+      "unit": "$ per month per person added to Part B and Part D, for income up to each limit (the first two bands include the limit)",
+      "source": "cms-2027-partb",
+      "citation": "2027 Medicare Parts A & B Premiums and Deductibles, Part B and Part D IRMAA tables",
+      "status": "verified"
+    },
+    "medicare.partDBase": {
+      "label": "2027 Part D national base beneficiary premium (starting estimate for a drug plan)",
+      "value": 41.33,
+      "unit": "$ per month per person; actual plans in Alabama start at $5.30",
+      "source": "kiplinger-2027-medicare",
+      "citation": "What You Will Pay for Medicare in 2027; CMS 2027 Alabama landscape fact sheet (lowest stand-alone drug plan $5.30)",
+      "status": "estimate"
+    },
+    "medicare.partDOutOfPocketCap": {
+      "label": "2027 Part D out-of-pocket cap on covered drugs",
+      "value": 2400,
+      "unit": "$ per year per person",
+      "source": "kiplinger-2027-medicare",
+      "citation": "What You Will Pay for Medicare in 2027",
+      "status": "verified"
+    },
+    "medicare.medigapG": {
+      "label": "Average Alabama Medigap Plan G premium at age 65",
+      "value": 191,
+      "unit": "$ per month per person (2026; rises with age; cheapest quoted $133)",
+      "source": "moneygeek-al-medigap",
+      "citation": "Best Medicare Supplement Plans in Alabama (2026), 65-year-old nonsmoker",
+      "status": "estimate"
+    },
+    "medicare.advantageAvg": {
+      "label": "2027 average Medicare Advantage plan premium in Alabama",
+      "value": 7.76,
+      "unit": "$ per month per person, on top of Part B; $0 plans are available everywhere in Alabama",
+      "source": "cms-2027-landscape",
+      "citation": "Medicare Open Enrollment in Alabama, 2027",
+      "status": "verified"
+    }
+  }
+}
