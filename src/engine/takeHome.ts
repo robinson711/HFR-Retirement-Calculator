@@ -1,6 +1,6 @@
 // Take-home pay while working vs. in retirement.
 // Many deductions stop when the paycheck becomes a pension check:
-//  - RSA member contribution (8.5% or 7% of earnable pay).
+//  - RSA member contribution (Tier 1 6%, converted Tier 2 8.5%, Tier 2 7% of earnable pay).
 //  - Social Security and Medicare tax: a pension is not earnings (SSA).
 //  - Alabama income tax: RSA benefits are exempt for Alabama residents (Ala. Admin. Code 810-3-19-.04; RSA).
 //  - 457(b) deferrals, which are optional.

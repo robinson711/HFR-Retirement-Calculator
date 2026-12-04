@@ -22,7 +22,8 @@ export function tierRules(tier: Tier): TierRules {
       afsYears: ruleValue('rsa-ers:tier1.afsYears'),
       earnableCap: ruleValue('rsa-ers:tier1.earnableCap'),
       benefitCap: null,
-      contributionRate: ruleValue('rsa-ers:tier1.contributionFLC'),
+      // Tier 1 at Huntsville pays 6%; converted Tier 2 members keep paying 8.5%.
+      contributionRate: ruleValue(tier === 'tier1' ? 'rsa-ers:tier1.contributionFLC' : 'rsa-ers:tier2converted.contributionFLC'),
     };
   }
   return {
