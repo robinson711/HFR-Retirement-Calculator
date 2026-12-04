@@ -75,6 +75,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
                         step={5}
                         min={0}
                         max={100}
+                        required={false}
                         onChange={(stocks) => setAcc(acc.id, (x) => ({ ...x, allocation: { ...x.allocation, stocks } }))}
                       />
                       <PercentField
@@ -83,6 +84,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
                         step={5}
                         min={0}
                         max={100}
+                        required={false}
                         onChange={(bonds) => setAcc(acc.id, (x) => ({ ...x, allocation: { ...x.allocation, bonds } }))}
                       />
                       <PercentField
@@ -91,6 +93,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
                         step={5}
                         min={0}
                         max={100}
+                        required={false}
                         onChange={(cash) => setAcc(acc.id, (x) => ({ ...x, allocation: { ...x.allocation, cash } }))}
                       />
                       {acc.kind === 'taxable' && (
@@ -100,6 +103,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
                           step={5}
                           min={0}
                           max={100}
+                          required={false}
                           onChange={(basisPct) => setAcc(acc.id, (x) => ({ ...x, basisPct }))}
                         />
                       )}
@@ -253,6 +257,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
         <PercentField
           label="Retiree pension COLA"
           value={a.pensionCola}
+          required={false}
           onChange={(pensionCola) => set((s) => ({ ...s, assumptions: { ...s.assumptions, pensionCola } }))}
           hint="Default 0%. Retiree COLAs are not guaranteed."
         />
@@ -323,9 +328,9 @@ function DeferredComp({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) 
             Total 457(b) balance: <strong>{dollars(balance)}</strong>. Total yearly contribution: <strong>{dollars(contribution)}</strong>.
           </p>
           <div className="row wrap">
-            <PercentField label="Stocks" value={alloc.stocks} step={5} min={0} max={100} onChange={(v) => setAlloc('stocks', v)} />
-            <PercentField label="Bonds" value={alloc.bonds} step={5} min={0} max={100} onChange={(v) => setAlloc('bonds', v)} />
-            <PercentField label="Cash" value={alloc.cash} step={5} min={0} max={100} onChange={(v) => setAlloc('cash', v)} />
+            <PercentField label="Stocks" value={alloc.stocks} step={5} min={0} max={100} required={false} onChange={(v) => setAlloc('stocks', v)} />
+            <PercentField label="Bonds" value={alloc.bonds} step={5} min={0} max={100} required={false} onChange={(v) => setAlloc('bonds', v)} />
+            <PercentField label="Cash" value={alloc.cash} step={5} min={0} max={100} required={false} onChange={(v) => setAlloc('cash', v)} />
           </div>
           {Math.abs(allocSum - 1) > 0.001 && <Note kind="warn">Stocks, bonds and cash add up to {Math.round(allocSum * 100)}%, not 100%.</Note>}
           <p className="hint">
@@ -375,6 +380,7 @@ function SocialSecurityPerson({ who, person, detail, set }: { who: 'member' | 's
                 <NumberField
                   label="Years already worked paying Social Security tax"
                   value={person.pastYears}
+                  required={false}
                   min={0}
                   max={50}
                   onChange={(v) => upd({ pastYears: Math.max(0, Math.round(v)) })}

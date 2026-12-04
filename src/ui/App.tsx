@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { computeScenario } from '../engine/model';
+import { OPTION_LABELS } from '../engine/survivor';
 import { Disclaimer } from './Disclaimer';
 import { openSectionContaining } from './components';
 import { k, monthly, pct, ym } from './format';
@@ -74,6 +75,10 @@ export function App() {
             <div>
               <span className="hl-label">Pension</span>
               <span className="hl-value">{monthly(p.finalMonthly)}/mo</span>
+              <span className="hl-sub">
+                {p.chosen.option === 'maximum' ? 'Maximum option (no survivor)' : OPTION_LABELS[p.chosen.option]}
+                {p.plop.lumpSum > 0 ? ', after PLOP' : ''}
+              </span>
             </div>
             <div>
               <span className="hl-label">Retire</span>

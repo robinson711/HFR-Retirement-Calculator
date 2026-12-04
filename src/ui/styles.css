@@ -143,6 +143,7 @@ h1, h2, h3, h4 { letter-spacing: -0.012em; }
   padding: 8px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .hl-label { font-size: 0.72rem; color: var(--header-muted); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; }
+.hl-sub { font-size: 0.78rem; color: var(--header-muted); margin-top: 1px; }
 .hl-value { font-size: 1.12rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--header-text); }
 .headline .estimate-tag { align-self: center; }
 
@@ -211,13 +212,21 @@ p { margin: 0 0 12px; }
 /* Form fields */
 .field { margin: 0 0 16px; border: 0; padding: 0; min-width: 0; flex: 1 1 160px; }
 .field > label, .field legend { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; padding: 0; }
-.field input[type='number'], .field select {
+.field input.num, .field select {
   width: 100%; min-height: 44px; padding: 9px 12px; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); transition: border-color 0.12s, box-shadow 0.12s;
 }
-.field input[type='number']:hover, .field select:hover { border-color: var(--muted); }
-.field input[type='number']:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field input.num:hover, .field select:hover { border-color: var(--muted); }
+.field input.num:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input-wrap { display: flex; align-items: center; gap: 8px; }
+.field input.num { font-variant-numeric: tabular-nums; }
+.field.invalid input.num { border-color: var(--bad); border-width: 2px; }
+.field.invalid input.num:focus { box-shadow: 0 0 0 3px var(--bad-bg); }
+.field-error { color: var(--bad); font-size: 0.85rem; font-weight: 600; margin-top: 6px; }
+.required-tag {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bad); background: var(--bad-bg);
+}
 .affix { color: var(--muted); font-size: 0.92rem; }
 .monthyear .row select { flex: 2; }
 .monthyear .row input { flex: 1; }

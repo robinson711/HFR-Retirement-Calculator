@@ -144,6 +144,78 @@ export function Field({ label, hint, id: fixedId, children }: FieldProps) {
   );
 }
 
+/** Reads what the user typed. Commas and spaces are allowed ("50,000"). Returns NaN when it isn't a number. */
+export function parseNumber(text: string): number {
+  const t = text.replace(/[,\s$%]/g, '');
+  if (t === '' || !/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  return Number(t);
+}
+
+const fmtLimit = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2, useGrouping: Math.abs(n) >= 10000 });
+
+/**
+ * Keeps what the user typed, so a number can be cleared or typed over without snapping back. A value reaches the
+ * scenario only when it is a number within min and max. While the box is blank or out of range, the scenario keeps
+ * the last good value, and the message says so. Optional fields count a blank as 0 and say that instead.
+ */
+function useNumberDraft({ value, onChange, min, max, required, display, prefix = '', suffix = '' }: { value: number; onChange: (v: number) => void; min?: number; max?: number; required: boolean; display?: (v: number) => string; prefix?: string; suffix?: string }) {
+  const show = (v: number) => (Number.isFinite(v) ? (display ? display(v) : String(v)) : '');
+  const [draft, setDraft] = useState(() => show(value));
+  // A half-typed number ("20" on the way to "2008") is only called out of range once the user leaves the box.
+  const [editing, setEditing] = useState(false);
+  // When the value changes from elsewhere (an import, a preset, a rounded entry), show it, unless the box already says it.
+  useEffect(() => {
+    setDraft((d) => (parseNumber(d) === value ? d : show(value)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const parsed = parseNumber(draft);
+  const blank = draft.trim() === '';
+  let error: string | null = null;
+  let note: string | null = null;
+  const last = show(value);
+  const keeps = last !== '' ? ` Until then, estimates use the last value you entered (${prefix}${last}${suffix === '%' ? '%' : suffix ? ` ${suffix}` : ''}).` : '';
+  const blankIsZero = !required && (min === undefined || min <= 0);
+  if (blank) {
+    if (blankIsZero) note = 'Left blank, this counts as 0.';
+    else error = `Required. Enter a number.${keeps}`;
+  } else if (editing) {
+    // Wait until the user leaves the box.
+  } else if (!Number.isFinite(parsed)) {
+    error = `Enter a number.${keeps}`;
+  } else if ((min !== undefined && parsed < min) || (max !== undefined && parsed > max)) {
+    const range = min !== undefined && max !== undefined ? `from ${fmtLimit(min)} to ${fmtLimit(max)}` : min !== undefined ? `of ${fmtLimit(min)} or more` : `of ${fmtLimit(max!)} or less`;
+    error = `Enter a number ${range}.${keeps}`;
+  }
+
+  const commit = (text: string) => {
+    setDraft(text);
+    setEditing(true);
+    const v = parseNumber(text);
+    if (text.trim() === '') {
+      if (blankIsZero) onChange(0);
+      return;
+    }
+    if (!Number.isFinite(v)) return;
+    if ((min !== undefined && v < min) || (max !== undefined && v > max)) return;
+    onChange(v);
+  };
+
+  /** Arrow keys step the number, as they would in a number box. */
+  const stepBy = (step: number, dir: 1 | -1) => {
+    const base = Number.isFinite(parsed) ? parsed : Number.isFinite(value) ? value : (min ?? 0);
+    let next = Math.round((base + dir * step) * 1e6) / 1e6;
+    if (min !== undefined) next = Math.max(min, next);
+    if (max !== undefined) next = Math.min(max, next);
+    commit(String(next));
+    setEditing(false);
+  };
+
+  const blur = () => setEditing(false);
+
+  return { draft, commit, stepBy, blur, error, note, blank: blank && !blankIsZero };
+}
+
 export function NumberField({
   label,
   value,
@@ -154,6 +226,8 @@ export function NumberField({
   step = 1,
   prefix,
   suffix,
+  required = true,
+  display,
 }: {
   label: string;
   value: number;
@@ -164,35 +238,60 @@ export function NumberField({
   step?: number;
   prefix?: string;
   suffix?: string;
+  /** Required fields flag a blank box. Optional ones count a blank as 0. */
+  required?: boolean;
+  display?: (v: number) => string;
 }) {
+  const d = useNumberDraft({ value, onChange, min, max, required, display, prefix, suffix });
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const msgId = d.error || d.note ? `${id}-msg` : undefined;
+  const describedBy = [msgId, hintId].filter(Boolean).join(' ') || undefined;
   return (
-    <Field label={label} hint={hint}>
-      {(id, describedBy) => (
-        <div className="input-wrap">
-          {prefix && <span className="affix" aria-hidden="true">{prefix}</span>}
-          <input
-            id={id}
-            type="number"
-            inputMode="decimal"
-            value={Number.isFinite(value) ? value : ''}
-            min={min}
-            max={max}
-            step={step}
-            aria-describedby={describedBy}
-            onChange={(e) => {
-              const v = e.target.valueAsNumber;
-              onChange(Number.isFinite(v) ? v : 0);
-            }}
-          />
-          {suffix && <span className="affix" aria-hidden="true">{suffix}</span>}
+    <div className={`field${d.error ? ' invalid' : ''}`}>
+      <label htmlFor={id}>
+        {label}
+        {d.blank && <span className="required-tag">Required</span>}
+      </label>
+      <div className="input-wrap">
+        {prefix && <span className="affix" aria-hidden="true">{prefix}</span>}
+        <input
+          id={id}
+          type="text"
+          className="num"
+          inputMode={step % 1 === 0 && (min ?? 0) >= 0 ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          value={d.draft}
+          aria-required={required || undefined}
+          aria-invalid={d.error ? true : undefined}
+          aria-describedby={describedBy}
+          onChange={(e) => d.commit(e.target.value)}
+          onBlur={d.blur}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              d.stepBy(step, e.key === 'ArrowUp' ? 1 : -1);
+            }
+          }}
+        />
+        {suffix && <span className="affix" aria-hidden="true">{suffix}</span>}
+      </div>
+      {(d.error || d.note) && (
+        <div className={d.error ? 'field-error' : 'hint'} id={msgId} role={d.error ? 'alert' : undefined}>
+          {d.error ?? d.note}
         </div>
       )}
-    </Field>
+      {hint && (
+        <div className="hint" id={hintId}>
+          {hint}
+        </div>
+      )}
+    </div>
   );
 }
 
 /** Percent input: stores a fraction, shows a percentage. */
-export function PercentField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number; min?: number; max?: number }) {
+export function PercentField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number; min?: number; max?: number; required?: boolean }) {
   return (
     <NumberField
       label={props.label}
@@ -202,22 +301,29 @@ export function PercentField(props: { label: string; value: number; onChange: (v
       min={props.min}
       max={props.max}
       suffix="%"
+      required={props.required ?? true}
       onChange={(v) => props.onChange(v / 100)}
     />
   );
 }
 
-export function MoneyField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number }) {
-  return <NumberField {...props} prefix="$" step={props.step ?? 100} min={0} />;
+/** Money input. Optional by default: a blank box counts as $0. */
+export function MoneyField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number; required?: boolean }) {
+  return <NumberField {...props} prefix="$" step={props.step ?? 100} min={0} required={props.required ?? false} />;
 }
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export function MonthYearField({ label, value, onChange, hint }: { label: string; value: YearMonth; onChange: (v: YearMonth) => void; hint?: ReactNode }) {
   const id = useId();
+  const year = useNumberDraft({ value: value.year, onChange: (y) => onChange({ ...value, year: Math.round(y) }), min: 1930, max: 2100, required: true });
+  const msgId = year.error ? `${id}-msg` : undefined;
   return (
-    <fieldset className="field monthyear">
-      <legend>{label}</legend>
+    <fieldset className={`field monthyear${year.error ? ' invalid' : ''}`}>
+      <legend>
+        {label}
+        {year.blank && <span className="required-tag">Required</span>}
+      </legend>
       <div className="row">
         <label htmlFor={`${id}-m`} className="visually-hidden">
           {label} month
@@ -234,14 +340,30 @@ export function MonthYearField({ label, value, onChange, hint }: { label: string
         </label>
         <input
           id={`${id}-y`}
-          type="number"
+          type="text"
+          className="num"
           inputMode="numeric"
-          value={value.year}
-          min={1930}
-          max={2100}
-          onChange={(e) => onChange({ ...value, year: Number(e.target.value) || value.year })}
+          autoComplete="off"
+          placeholder="Year"
+          value={year.draft}
+          aria-required
+          aria-invalid={year.error ? true : undefined}
+          aria-describedby={msgId}
+          onChange={(e) => year.commit(e.target.value)}
+          onBlur={year.blur}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              year.stepBy(1, e.key === 'ArrowUp' ? 1 : -1);
+            }
+          }}
         />
       </div>
+      {year.error && (
+        <div className="field-error" id={msgId} role="alert">
+          {year.error.replace('Enter a number', 'Enter a year')}
+        </div>
+      )}
       {hint && <div className="hint">{hint}</div>}
     </fieldset>
   );

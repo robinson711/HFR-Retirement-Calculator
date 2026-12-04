@@ -124,6 +124,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <NumberField
           label="Months of the Maximum to take as a lump sum (0 = none)"
           value={inputs.plop.months}
+          required={false}
           min={0}
           max={24}
           onChange={(v) => set((s) => ({ ...s, plop: { ...s.plop, months: Math.max(0, Math.min(24, Math.round(v))) } }))}
@@ -173,6 +174,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
               value={mortgageRate}
               step={0.125}
               min={0}
+              required={false}
               onChange={(mortgageRate) => set((s) => ({ ...s, expenses: { ...s.expenses, mortgageRate } }))}
               hint={`Uses your mortgage payment of ${dollars(inputs.expenses.mortgageAnnual)} a year and payoff year ${inputs.expenses.mortgagePayoffYear} from the Savings tab. Estimated balance when you retire: ${dollars(plopDest.mortgageBalance)}.`}
             />
@@ -204,6 +206,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <NumberField
           label="Reduction per $1,000 from your letter (0 = RSA table)"
           value={inputs.plop.per1000Override ?? 0}
+          required={false}
           step={0.01}
           min={0}
           onChange={(v) => set((s) => ({ ...s, plop: { ...s.plop, per1000Override: v > 0 ? v : null } }))}
@@ -244,8 +247,8 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
             ? 'Accrues 145.6 hours a year: 4 hours per pay period, scaled for a 2,912-hour year. 11.2 hours count as one 8-hour day (Personnel Manual 10.7(D)). No cap.'
             : 'Accrues 104 hours a year: 4 hours per pay period. 8 hours make one day (Personnel Manual 10.7(D)). No cap.'}
         </p>
-        <NumberField label="Current balance" value={inputs.sickLeave.balanceHours} min={0} step={1} suffix="hours" onChange={(v) => set((s) => ({ ...s, sickLeave: { ...s.sickLeave, balanceHours: v } }))} />
-        <NumberField label="Hours used per year" value={inputs.sickLeave.usedHoursPerYear} min={0} suffix="hours" onChange={(v) => set((s) => ({ ...s, sickLeave: { ...s.sickLeave, usedHoursPerYear: v } }))} />
+        <NumberField label="Current balance" value={inputs.sickLeave.balanceHours} min={0} required={false} step={1} suffix="hours" onChange={(v) => set((s) => ({ ...s, sickLeave: { ...s.sickLeave, balanceHours: v } }))} />
+        <NumberField label="Hours used per year" value={inputs.sickLeave.usedHoursPerYear} min={0} required={false} suffix="hours" onChange={(v) => set((s) => ({ ...s, sickLeave: { ...s.sickLeave, usedHoursPerYear: v } }))} />
         <SelectField
           label="At retirement"
           value={inputs.sickLeave.choice}
