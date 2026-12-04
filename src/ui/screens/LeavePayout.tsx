@@ -37,9 +37,9 @@ export function LeavePayout({ inputs, pension, set, onEditSchedule }: { inputs: 
         {l.payout.lines.map((x) => `${x.capHours} hours of ${x.label.toLowerCase()}`).join(', ')} (Personnel Manual 10.6, 8.13 and 8.12(A)).
       </p>
       <div className="row wrap">
-        <NumberField label="Annual leave" value={inputs.leave.annualHours} min={0} suffix="hours" onChange={(v) => upd({ annualHours: Math.max(0, v) })} />
-        <NumberField label="Holiday leave" value={inputs.leave.holidayHours} min={0} suffix="hours" onChange={(v) => upd({ holidayHours: Math.max(0, v) })} />
-        <NumberField label="Compensatory time" value={inputs.leave.compHours} min={0} suffix="hours" onChange={(v) => upd({ compHours: Math.max(0, v) })} />
+        <NumberField label="Annual leave" value={inputs.leave.annualHours} min={0} required={false} suffix="hours" onChange={(v) => upd({ annualHours: Math.max(0, v) })} />
+        <NumberField label="Holiday leave" value={inputs.leave.holidayHours} min={0} required={false} suffix="hours" onChange={(v) => upd({ holidayHours: Math.max(0, v) })} />
+        <NumberField label="Compensatory time" value={inputs.leave.compHours} min={0} required={false} suffix="hours" onChange={(v) => upd({ compHours: Math.max(0, v) })} />
       </div>
       <Table
         caption={`Payout in ${year} at ${dollars(l.hourlyRate)} an hour (final base pay ÷ ${schedule.hoursPerYear.toLocaleString()} hours)`}
