@@ -11,7 +11,7 @@ Everything runs in the browser. There is no backend, no account, no analytics, a
 ## Updating the rules each year
 
 - **Salary schedule:** replace `src/data/salary-schedule.json` with the new public safety schedule (annual pay by grade and step) and update `fiscalYear` and `effectiveDate`. Set `colaNotInSchedule` to any raise already granted that the file does not show yet or 0 if the file includes it (0 for FY2027, which includes the 2026 COLA).
-- **Rules:** `src/rules/rsa-ers.json` (RSA), `src/rules/tax.json` (federal and Alabama) and `src/rules/sources.json`. Each rule has a value, unit, source, citation and status (`verified`, `user-confirmed` or `estimate`). The in-app "Rules and sources" page lists them all.
+- **Rules:** `src/rules/rsa-ers.json` (RSA), `src/rules/tax.json` (federal and Alabama), `src/rules/insurance.json` (City active and retiree premiums each January, Medicare Part B/IRMAA each November) and `src/rules/sources.json`. Each rule has a value, unit, source, citation and status (`verified`, `user-confirmed` or `estimate`). The in-app "Rules and sources" page lists them all.
 
 ## Development
 

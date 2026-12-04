@@ -4,7 +4,8 @@
 //  - Social Security and Medicare tax: a pension is not earnings (SSA).
 //  - Alabama income tax: RSA benefits are exempt for Alabama residents (Ala. Admin. Code 810-3-19-.04; RSA).
 //  - 457(b) deferrals, which are optional.
-// Federal income tax and health insurance continue.
+// Federal income tax and insurance premiums continue. Premiums come out of pay before tax while working (IRC 125),
+// but after tax from a pension.
 //
 // Taxes use the 2026 brackets, which the app treats as indexed to inflation. Amounts in a later year's dollars are
 // brought back to today's dollars for the tax calculation and then carried forward again.
@@ -30,6 +31,10 @@ export interface TakeHomeInputs {
     /** Social Security maximum taxable earnings, already in this year's dollars. */
     socialSecurityMax: number;
     healthPremiums: number;
+    /** Premiums taken out before tax (cafeteria plan, IRC 125): left out of federal, Alabama, Social Security and Medicare wages. */
+    healthPretax?: boolean;
+    /** Voluntary policies paid after tax (accident, cancer). */
+    otherPremiums?: number;
   };
   retired: {
     /** Yearly pension after the survivor option and PLOP. */
@@ -37,11 +42,12 @@ export interface TakeHomeInputs {
     healthPremiums: number;
     /** IRC 402(l) premium exclusion, already capped at the lesser of $3,000 or premiums (0 if not used). */
     psoExclusion: number;
+    otherPremiums?: number;
   };
 }
 
 export interface TakeHomeLine {
-  key: 'rsa' | 'socialSecurity' | 'medicare' | 'alabama' | 'federal' | 'traditional457' | 'roth457' | 'health';
+  key: 'rsa' | 'socialSecurity' | 'medicare' | 'alabama' | 'federal' | 'traditional457' | 'roth457' | 'health' | 'voluntary';
   label: string;
   working: number;
   retired: number;
@@ -66,7 +72,9 @@ export function takeHome(input: TakeHomeInputs): TakeHomeResult {
 
   // Working: RSA contributions and traditional 457(b) deferrals are left out of federal wages; Alabama taxes the RSA
   // contribution but not the 457(b) deferral. Social Security and Medicare apply to all pay.
-  const federalWages = Math.max(0, w.gross - w.rsaContribution - w.traditional457);
+  // Pre-tax insurance premiums (IRC 125) are left out of every wage base.
+  const pretaxHealth = w.healthPretax ? w.healthPremiums : 0;
+  const federalWages = Math.max(0, w.gross - pretaxHealth - w.rsaContribution - w.traditional457);
   const workTax = computeTax({
     filing: input.filing,
     calendarYear: input.calendarYear,
@@ -79,8 +87,9 @@ export function takeHome(input: TakeHomeInputs): TakeHomeResult {
     earlyWithdrawalPenaltyBase: 0,
     alabamaOnlyWages: w.rsaContribution / d,
   });
-  const ss = w.socialSecurityCovered ? Math.min(w.gross, w.socialSecurityMax) * ruleValue<number>('tax:payroll.socialSecurityRate') : 0;
-  const medicare = w.gross * ruleValue<number>('tax:payroll.medicareRate');
+  const ficaWages = Math.max(0, w.gross - pretaxHealth);
+  const ss = w.socialSecurityCovered ? Math.min(ficaWages, w.socialSecurityMax) * ruleValue<number>('tax:payroll.socialSecurityRate') : 0;
+  const medicare = ficaWages * ruleValue<number>('tax:payroll.medicareRate');
 
   // Retired: the pension is federally taxable, Alabama exempt, and not subject to Social Security or Medicare.
   const retireTax = computeTax({
@@ -104,7 +113,8 @@ export function takeHome(input: TakeHomeInputs): TakeHomeResult {
     { key: 'federal', label: 'Federal income tax', working: workTax.federal * d, retired: retireTax.federal * d },
     { key: 'traditional457', label: '457(b) traditional', working: w.traditional457, retired: 0 },
     { key: 'roth457', label: '457(b) Roth', working: w.roth457, retired: 0 },
-    { key: 'health', label: 'Health insurance', working: w.healthPremiums, retired: r.healthPremiums },
+    { key: 'health', label: 'Health, dental, vision and life insurance', working: w.healthPremiums, retired: r.healthPremiums },
+    { key: 'voluntary', label: 'Accident and cancer policies', working: w.otherPremiums ?? 0, retired: r.otherPremiums ?? 0 },
   ];
   const workingNet = w.gross - lines.reduce((a, l) => a + l.working, 0);
   const retiredNet = r.pension - lines.reduce((a, l) => a + l.retired, 0);

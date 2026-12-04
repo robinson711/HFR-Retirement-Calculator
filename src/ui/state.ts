@@ -81,7 +81,16 @@ export function fromSaved(saved: Partial<ScenarioInputs>): ScenarioInputs {
     ];
   }
   const leave = { ...base.leave, ...(saved.leave ?? {}) };
-  return { ...base, ...saved, pay, sickLeave, socialSecurity, accounts, leave, today: today() };
+  // Insurance picker added 2026-12. Older scenarios with typed-in premiums keep them (manual source).
+  const savedIns = (saved.insurance ?? {}) as Partial<ScenarioInputs['insurance']>;
+  const hadManual = !saved.insurance && ((saved.takeHome?.healthNowMonthly ?? 0) > 0 || (saved.takeHome?.healthRetiredMonthly ?? 0) > 0);
+  const insurance = {
+    ...base.insurance,
+    ...savedIns,
+    source: savedIns.source ?? (hadManual ? ('manual' as const) : base.insurance.source),
+    medicare: { ...base.insurance.medicare, ...(savedIns.medicare ?? {}) },
+  };
+  return { ...base, ...saved, pay, sickLeave, socialSecurity, accounts, leave, insurance, today: today() };
 }
 
 function initial(): ScenarioInputs {

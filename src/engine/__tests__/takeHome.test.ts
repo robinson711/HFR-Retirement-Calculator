@@ -57,6 +57,40 @@ describe('take-home pay, working vs. retired', () => {
     expect(t.workingGross).toBeCloseTo(p.salary[p.salary.length - 1]!.gross, 6);
     expect(t.retiredGross).toBeCloseTo(p.finalMonthly * 12, 6);
     expect(t.netRatio).toBeGreaterThan(t.grossRatio);
+    // Default: City rates, PPO you + spouse, which is entered.
+    expect(t.healthEntered).toBe(true);
+  });
+  it('shows nothing entered when premiums are typed in and left blank', () => {
+    const inputs = { ...defaultInputs(), insurance: { ...defaultInputs().insurance, source: 'manual' as const } };
+    const t = takeHomeComparison(inputs, computePension(inputs));
     expect(t.healthEntered).toBe(false);
+    expect(t.working).toBeNull();
+  });
+  it('leaves pre-tax premiums out of every wage base', () => {
+    const pre = takeHome({ ...base, working: { ...base.working, healthPremiums: 3000, healthPretax: true } });
+    const post = takeHome({ ...base, working: { ...base.working, healthPremiums: 3000 } });
+    expect(line(pre, 'socialSecurity').working).toBeCloseTo((80000 - 3000) * 0.062, 6);
+    expect(line(pre, 'medicare').working).toBeCloseTo((80000 - 3000) * 0.0145, 6);
+    expect(line(pre, 'federal').working).toBeLessThan(line(post, 'federal').working);
+    expect(line(pre, 'alabama').working).toBeLessThan(line(post, 'alabama').working);
+    expect(pre.workingNet).toBeGreaterThan(post.workingNet);
+  });
+  it('takes accident and cancer policies after tax in both columns', () => {
+    const r = takeHome({ ...base, working: { ...base.working, otherPremiums: 400 }, retired: { ...base.retired, otherPremiums: 400 } });
+    expect(line(r, 'voluntary').working).toBe(400);
+    expect(line(r, 'federal').working).toBeCloseTo(3704, 2);
+    expect(r.retiredNet).toBeCloseTo(48220 - 400, 2);
+  });
+  it('adds a Medicare column at 65 when you retire before 65', () => {
+    const inputs = defaultInputs();
+    const p = computePension(inputs);
+    const t = takeHomeComparison(inputs, p);
+    expect(p.ageAtRetirement).toBeLessThan(65);
+    expect(t.at65).not.toBeNull();
+    expect(t.at65!.year).toBe(inputs.member.birth.year + 65);
+    const keys = t.at65!.premiums.lines.map((l) => l.key);
+    expect(keys).toContain('partB');
+    expect(keys).not.toContain('medical');
+    expect(keys).not.toContain('life');
   });
 });

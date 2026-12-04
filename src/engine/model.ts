@@ -37,6 +37,18 @@ import { claimingFactor, estimatePia, fullRetirementAgeMonths, type PiaEstimate 
 import { deferralRoom, leavePayout, type DeferralRoom } from './leavePayout';
 import { computeTax, type FilingStatus } from './tax';
 import { takeHome, type TakeHomeResult } from './takeHome';
+import {
+  activePremiums,
+  irmaa,
+  defaultInsurance,
+  medicarePremiums,
+  psoEligibleMonthly,
+  retireePremiums,
+  sumMonthly,
+  type InsuranceChoices,
+  voluntaryPremiums,
+  type PremiumLine,
+} from './insurance';
 import { ruleValue } from './rules';
 
 export const SCHEDULE = schedule as SalarySchedule;
@@ -140,6 +152,8 @@ export interface ScenarioInputs {
   expenses: { core: number; healthPre65: number; healthPost65: number; mortgageAnnual: number; mortgagePayoffYear: number; mortgageRate?: number };
   /** Health insurance premiums taken from the check, per month in today's dollars: now, and as a retiree before 65. */
   takeHome: { healthNowMonthly: number; healthRetiredMonthly: number };
+  /** Coverage picked from the City rate tables, and Medicare choices from 65. */
+  insurance: InsuranceChoices;
   preset: PresetName;
   assumptions: Assumptions;
   monteCarloPaths: number;
@@ -226,6 +240,7 @@ export function defaultInputs(today: YearMonth = { year: 2026, month: 11 }): Sce
     },
     expenses: { core: 60000, healthPre65: 14000, healthPost65: 7000, mortgageAnnual: 18000, mortgagePayoffYear: 2045, mortgageRate: 0.04 },
     takeHome: { healthNowMonthly: 0, healthRetiredMonthly: 0 },
+    insurance: defaultInsurance(),
     preset: 'base',
     assumptions: { ...PRESETS.base, longevityAge: 95, pensionCola: 0 },
     monteCarloPaths: 1000,
@@ -1155,26 +1170,64 @@ export function plopCumulative(pension: PensionResult, annualReturn: number, inf
   return rows;
 }
 
+export interface PremiumPhase {
+  /** Monthly premiums by line, in the dollars of the retirement year. */
+  lines: PremiumLine[];
+  monthly: number;
+}
+
+export interface SixtyFiveView extends TakeHomeResult {
+  year: number;
+  /** Medicare premiums and the City lines that continue, in the dollars of the retirement year. */
+  premiums: PremiumPhase;
+  /** IRMAA band index (0 = none) from the pension alone. */
+  irmaaBand: number;
+}
+
 export interface TakeHomeView extends TakeHomeResult {
   /** Fiscal year of the last full year of pay compared. */
   fiscalYear: number;
   retirementYear: number;
   healthEntered: boolean;
+  /** Premiums by line while working and retired before 65 (City tables), in retirement-year dollars; null when typed in. */
+  working: PremiumPhase | null;
+  retiredPre65: PremiumPhase | null;
+  /** Voluntary accident and cancer policies, the same in every phase. */
+  voluntary: PremiumPhase;
+  /** Take-home the year you turn 65 and move to Medicare; null if you retire at 65 or later. */
+  at65: SixtyFiveView | null;
 }
 
+const phase = (lines: PremiumLine[], factor: number): PremiumPhase => {
+  const scaled = lines.map((l) => ({ ...l, monthly: l.monthly * factor }));
+  return { lines: scaled, monthly: sumMonthly(scaled) };
+};
+
 /**
- * Last full fiscal year of pay vs. the first year of pension, both in the dollars of the retirement year.
+ * Last full fiscal year of pay vs. the first year of pension, both in the dollars of the retirement year, and the
+ * year you turn 65 and move from City retiree medical to Medicare (same dollars).
  * Taxes are figured as if this were the household's only income.
  */
 export function takeHomeComparison(inputs: ScenarioInputs, pension: PensionResult): TakeHomeView {
   const last = pension.salary[pension.salary.length - 1];
   const retirementYear = pension.retirementDate.year;
-  const deflator = Math.pow(1 + inputs.assumptions.inflation, Math.max(0, retirementYear - inputs.today.year));
+  const inflation = inputs.assumptions.inflation;
+  const deflator = Math.pow(1 + inflation, Math.max(0, retirementYear - inputs.today.year));
   const held = heldAccounts(inputs.accounts).filter((a) => a.owner === 'member');
   const contrib = (kind: AccountKind) => held.filter((a) => a.kind === kind).reduce((sum, a) => sum + a.contribution, 0) * deflator;
   const health = inputs.takeHome ?? { healthNowMonthly: 0, healthRetiredMonthly: 0 };
-  const retiredPremiums = health.healthRetiredMonthly * 12 * deflator;
-  const pso = inputs.psoPremiumExclusion ? Math.min(ruleValue<number>('tax:federal.psoPremiumExclusion'), retiredPremiums) : 0;
+  const ins = inputs.insurance ?? defaultInsurance();
+  const fromCity = ins.source === 'city';
+  // City rates are 2026; grow them with inflation to the retirement year like everything else in today's dollars.
+  const working = fromCity ? phase(activePremiums(ins), deflator) : null;
+  const retiredPre65 = fromCity ? phase(retireePremiums(ins), deflator) : null;
+  const workingMonthly = working ? working.monthly : health.healthNowMonthly * deflator;
+  const retiredMonthly = retiredPre65 ? retiredPre65.monthly : health.healthRetiredMonthly * deflator;
+  // Accident and cancer policies: after tax, same premium working and retired.
+  const voluntary = phase(voluntaryPremiums(ins), deflator);
+  const psoCap = ruleValue<number>('tax:federal.psoPremiumExclusion');
+  const psoBase = retiredPre65 ? psoEligibleMonthly(retiredPre65.lines) * 12 : retiredMonthly * 12;
+  const pso = inputs.psoPremiumExclusion ? Math.min(psoCap, psoBase) : 0;
   const result = takeHome({
     filing: inputs.filing,
     calendarYear: retirementYear,
@@ -1187,11 +1240,54 @@ export function takeHomeComparison(inputs: ScenarioInputs, pension: PensionResul
       roth457: contrib('roth457'),
       socialSecurityCovered: inputs.socialSecurity.cityJobCovered,
       socialSecurityMax: ruleValue<number>('social-security:taxableMax') * deflator,
-      healthPremiums: health.healthNowMonthly * 12 * deflator,
+      healthPremiums: workingMonthly * 12,
+      healthPretax: true,
+      otherPremiums: voluntary.monthly * 12,
     },
-    retired: { pension: pension.finalMonthly * 12, healthPremiums: retiredPremiums, psoExclusion: pso },
+    retired: { pension: pension.finalMonthly * 12, healthPremiums: retiredMonthly * 12, psoExclusion: pso, otherPremiums: voluntary.monthly * 12 },
   });
-  return { ...result, fiscalYear: last?.fiscalYear ?? fiscalYearOf(inputs.today), retirementYear, healthEntered: health.healthNowMonthly > 0 || health.healthRetiredMonthly > 0 };
+
+  // Age 65: City medical ends for you; Medicare starts. Shown in retirement-year dollars with the pension held at its
+  // first-year value, so the column shows only the insurance change (the Pension tab charts the pension's buying power).
+  // Medicare premiums are assumed to grow with inflation.
+  let at65: SixtyFiveView | null = null;
+  const year65 = inputs.member.birth.year + 65;
+  if (pension.ageAtRetirement < 65) {
+    const yearsOn = Math.max(0, year65 - retirementYear);
+    const realPension = pension.finalMonthly * 12;
+    // IRMAA uses income from two years before, compared in today's dollars (the brackets are indexed).
+    const medicareYear = ruleValue<number>('insurance:medicare.year');
+    const magiToday = realPension / deflator;
+    const medicareFactor = deflator / Math.pow(1 + inflation, Math.max(0, medicareYear - inputs.today.year));
+    const raw = medicarePremiums(ins, inputs.filing, magiToday);
+    // Medicare lines are in 2027 dollars; City dental, vision and family lines are 2026.
+    const premiums = phase(
+      raw.map((l) => ({ ...l, monthly: l.monthly * (['partB', 'partD', 'medigap', 'advantage'].includes(l.key) ? medicareFactor : deflator) })),
+      1,
+    );
+    const pso65 = inputs.psoPremiumExclusion ? Math.min(psoCap / Math.pow(1 + inflation, yearsOn), psoEligibleMonthly(premiums.lines) * 12) : 0;
+    const r65 = takeHome({
+      filing: inputs.filing,
+      calendarYear: year65,
+      deflator,
+      over65Count: 1,
+      working: { gross: 0, rsaContribution: 0, traditional457: 0, roth457: 0, socialSecurityCovered: false, socialSecurityMax: 0, healthPremiums: 0 },
+      retired: { pension: realPension, healthPremiums: premiums.monthly * 12, psoExclusion: pso65, otherPremiums: voluntary.monthly * 12 },
+    });
+    const band = irmaa(inputs.filing, magiToday).band;
+    at65 = { ...r65, year: year65, premiums, irmaaBand: band };
+  }
+
+  return {
+    ...result,
+    fiscalYear: last?.fiscalYear ?? fiscalYearOf(inputs.today),
+    retirementYear,
+    healthEntered: fromCity || health.healthNowMonthly > 0 || health.healthRetiredMonthly > 0,
+    working,
+    retiredPre65,
+    voluntary,
+    at65,
+  };
 }
 
 export const monthsLabel = (m: number) => `${Math.floor(m / 12)} years ${m % 12} months`;
