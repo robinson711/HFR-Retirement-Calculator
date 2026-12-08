@@ -69,6 +69,9 @@ export function App() {
             <div>
               <h1>HFR Retirement Estimator</h1>
               <p>For Huntsville Fire and Rescue members of RSA ERS. Runs entirely in your browser.</p>
+              <p className="longevity-note">
+                Estimates assume you live to age <strong>{inputs.assumptions.longevityAge}</strong>. Change it with Plan to age on Savings and income.
+              </p>
             </div>
           </div>
           <div className="headline" aria-live="polite">
