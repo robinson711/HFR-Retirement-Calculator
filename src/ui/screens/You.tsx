@@ -1,6 +1,6 @@
 import { computePension, SCHEDULE, type ScenarioInputs } from '../../engine/model';
 import { basePay, gradeOrder, PROMOTION_RAISE_PER_GRADE, salaryPath, type Promotion } from '../../engine/salary';
-import { fiscalYearOf } from '../../engine/service';
+import { fiscalYearOf, monthsBetween } from '../../engine/service';
 import { WORK_SCHEDULES, type WorkSchedule } from '../../engine/sickLeave';
 import { MonthYearField, MoneyField, Note, NumberField, PercentField, Section, SelectField, Toggle } from '../components';
 import { dollars, pct } from '../format';
@@ -37,6 +37,10 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
           onChange={(hire) => set((s) => ({ ...s, member: { ...s.member, hire } }))}
           hint="Usually your hire month, but RSA may start counting a month or two later, when contributions began. Use the date from your RSA statement or estimate letter if you have it."
         />
+        {monthsBetween(inputs.member.birth, inputs.member.hire) < 16 * 12 && (
+          <Note kind="warn">Your service start is before you turned 16. Check your birth and service start years.</Note>
+        )}
+        {monthsBetween(inputs.today, inputs.member.hire) > 0 && <Note kind="warn">Your service start is in the future. The estimate assumes you start then.</Note>}
         <Toggle
           label="Stress bill credit applies"
           checked={inputs.member.stressCredit && !tier2}
@@ -114,6 +118,9 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
         />
         {inputs.retirement.dateOverride && (
           <MonthYearField label="Retirement month" value={inputs.retirement.dateOverride} onChange={(d) => set((s) => ({ ...s, retirement: { ...s.retirement, dateOverride: d } }))} />
+        )}
+        {inputs.retirement.dateOverride && monthsBetween(inputs.today, inputs.retirement.dateOverride) <= 0 && (
+          <Note kind="warn">This retirement month is not in the future. Pick a month after this one.</Note>
         )}
         <MoneyField
           label="RSA account balance today (optional)"

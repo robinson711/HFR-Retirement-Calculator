@@ -254,6 +254,9 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
           max={110}
           onChange={(longevityAge) => set((s) => ({ ...s, assumptions: { ...s.assumptions, longevityAge: Math.round(longevityAge) } }))}
         />
+        {a.longevityAge <= Math.floor(result.pension.ageAtRetirement) && (
+          <Note kind="warn">You retire at {Math.floor(result.pension.ageAtRetirement)}, so plan to an age after that to see retirement spending.</Note>
+        )}
         <PercentField
           label="Retiree pension COLA"
           value={a.pensionCola}

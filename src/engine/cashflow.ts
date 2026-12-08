@@ -161,15 +161,16 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
   const core = coreOverride ?? plan.expenses.core;
   const pensionRealFactor = (1 + a.pensionCola) / (1 + a.inflation);
   const psoLimit = ruleValue<number>('tax:federal.psoPremiumExclusion');
-  // Today's dollars are the dollars of the year before the plan starts.
-  const psoBaseYear = plan.startYear - 1;
+  // Today's dollars are the dollars of the year before the plan starts (the current year).
+  const baseYear = plan.startYear - 1;
+  // Share of the retirement year still worked and paid (retiring April 1 = 3/12).
+  const workedShare = Math.min(1, Math.max(0, (12 - plan.firstYearPensionMonths) / 12));
 
   for (let year = plan.startYear; year <= endYear; year++) {
     const memberAge = year - plan.memberBirthYear;
     const spouseAge = plan.spouseBirthYear === null ? null : year - plan.spouseBirthYear;
     const retired = year >= plan.retirementYear;
     const memberAlive = plan.memberDeathYear === null || year < plan.memberDeathYear;
-    const yearsFromNow = year - plan.startYear;
 
     // Lump sums at retirement.
     if (year === plan.retirementYear) {
@@ -202,9 +203,11 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     for (const acc of accounts) {
       const nominal = acc.allocation.stocks * r.stocks + acc.allocation.bonds * r.bonds + acc.allocation.cash * r.cash;
       acc.balance *= 1 + toReal(nominal, a.inflation);
-      if (!retired && acc.contribution > 0) {
-        acc.balance += acc.contribution;
-        if (acc.kind === 'taxable') acc.basis += acc.contribution;
+      // Contributions come from pay, so in the retirement year they run only for the months still worked.
+      const paidShare = !retired ? 1 : year === plan.retirementYear ? workedShare : 0;
+      if (paidShare > 0 && acc.contribution > 0) {
+        acc.balance += acc.contribution * paidShare;
+        if (acc.kind === 'taxable') acc.basis += acc.contribution * paidShare;
       }
     }
 
@@ -216,7 +219,7 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
       const months = year === plan.retirementYear ? plan.firstYearPensionMonths : 12;
       const real = Math.pow(pensionRealFactor, year - plan.retirementYear);
       // Pension is in retirement-year dollars; bring it to today's dollars.
-      const toToday = Math.pow(1 + a.inflation, -(plan.retirementYear - plan.startYear));
+      const toToday = Math.pow(1 + a.inflation, -(plan.retirementYear - baseYear));
       const monthly = memberAlive ? plan.pensionMonthly : plan.survivorMonthly;
       pension = pensionSuspended ? 0 : monthly * months * real * toToday;
     }
@@ -232,14 +235,16 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     const oldest = Math.max(memberAlive ? memberAge : 0, spouseAge ?? 0);
     const healthcare = retired ? (oldest >= 65 ? plan.expenses.healthPost65 : plan.expenses.healthPre65) : 0;
     const mortgage =
-      retired && year <= plan.expenses.mortgagePayoffYear ? plan.expenses.mortgageAnnual / Math.pow(1 + a.inflation, yearsFromNow) : 0;
+      retired && year <= plan.expenses.mortgagePayoffYear ? plan.expenses.mortgageAnnual / Math.pow(1 + a.inflation, year - baseYear) : 0;
     const coreSpend = retired ? core : 0;
-    const spending = coreSpend + healthcare + mortgage;
+    // In the retirement year, pay covers spending for the months before the pension starts.
+    const retiredShare = year === plan.retirementYear ? 1 - workedShare : 1;
+    const spending = (coreSpend + healthcare + mortgage) * retiredShare;
 
     const withdrawals = zeroByKind();
     let taxes = 0;
     // The $3,000 is fixed in law (not indexed), so it shrinks in today's dollars. Health spending stands in for premiums.
-    const psoCap = plan.psoPremiumExclusion && retired && memberAlive ? Math.min(psoLimit / Math.pow(1 + a.inflation, year - psoBaseYear), healthcare) : 0;
+    const psoCap = plan.psoPremiumExclusion && retired && memberAlive ? Math.min(psoLimit / Math.pow(1 + a.inflation, year - baseYear), healthcare * retiredShare) : 0;
     let psoExcluded = 0;
     let shortfall = 0;
     if (retired) {
@@ -329,9 +334,9 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
       taxes,
       psoExcluded,
       spending,
-      core: coreSpend,
-      healthcare,
-      mortgage,
+      core: coreSpend * retiredShare,
+      healthcare: healthcare * retiredShare,
+      mortgage: mortgage * retiredShare,
       balance: KINDS.reduce((s, k) => s + balances[k], 0),
       balances,
       shortfall,
@@ -372,6 +377,8 @@ export function monteCarlo(plan: PlanInputs, paths = 1000, seed = 12345, coreOve
 
 /** Highest flat core spending (today's dollars) that lasts to the longevity age with expected returns. */
 export function sustainableSpending(plan: PlanInputs, draw?: ReturnDraw): number {
+  // No retirement years before the plan age: there is no spending to solve for.
+  if (plan.retirementYear > plan.memberBirthYear + plan.assumptions.longevityAge) return 0;
   let lo = 0;
   let hi = 1_000_000;
   for (let i = 0; i < 60; i++) {

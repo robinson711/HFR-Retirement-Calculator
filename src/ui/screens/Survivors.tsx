@@ -34,7 +34,7 @@ export function Survivors({ inputs, result }: { inputs: ScenarioInputs; result: 
           option you pick when you retire, so each option has its own row. Your beneficiary is usually your spouse, but it doesn&apos;t have to be.
         </p>
         <Table
-          caption="What your beneficiary receives if you die first (today's dollars)"
+          caption="What your beneficiary receives if you die first (RSA amounts in the dollars of the year paid, with no COLA; Social Security in today's dollars)"
           head={[
             'If you die',
             'Your RSA option',

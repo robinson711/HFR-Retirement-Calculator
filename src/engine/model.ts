@@ -16,7 +16,7 @@ import {
 import { deathBeforeRetirement } from './death';
 import { accumulatedContributions, averageFinalSalary, maximumMonthly, tierRules, type MaximumBenefit } from './pension';
 import { applyPlop, plopAmountForMonths, plopBreakEvenReturn, type PlopResult } from './plop';
-import { applyKnownPay, capEarnable, salaryPath, type KnownPay, type Promotion, type SalarySchedule, type SalaryYear } from './salary';
+import { applyKnownPay, basePay, capEarnable, FITNESS_INCENTIVE_PCT, salaryPath, scheduleScale, type KnownPay, type Promotion, type SalarySchedule, type SalaryYear } from './salary';
 import {
   eligibility,
   fiscalYearOf,
@@ -304,28 +304,43 @@ export function retirementDate(inputs: ScenarioInputs): YearMonth {
   return fromIndex(start + 12 * 40);
 }
 
+/** Longevity pay: $5.25 a month for each month of continuous service (Personnel Manual 8.19). */
+const LONGEVITY_PER_MONTH = 5.25;
+
 function salaryThrough(inputs: ScenarioInputs, lastFiscalYear: number): SalaryYear[] {
   const currentFY = fiscalYearOf(inputs.today);
   const cityServiceMonthsAtStart = Math.max(0, monthsBetween(inputs.member.hire, { year: currentFY - 1, month: 10 }));
   const forward = salaryPath(
     SCHEDULE,
-    { ...inputs.pay, currentFiscalYear: currentFY, cityServiceMonthsAtStart, longevityPerMonth: 5.25 },
+    { ...inputs.pay, currentFiscalYear: currentFY, cityServiceMonthsAtStart, longevityPerMonth: LONGEVITY_PER_MONTH },
     Math.max(currentFY, lastFiscalYear),
   );
-  // Back-fill earlier years (for a retirement within 10 years) by removing the schedule COLA.
+  // Back-fill earlier years (for a retirement within 10 years): the same rules run backward, one step lower for each
+  // year back (Personnel Manual 8.7(A)(1)), less longevity, and without the schedule COLA. Years before the RSA service
+  // start are left out. Past promotions aren't known, so members near retirement should enter their real pay.
   const back: SalaryYear[] = [];
   const first = forward[0]!;
+  const hireFY = fiscalYearOf(inputs.member.hire);
   for (let k = 10; k >= 1; k--) {
+    if (currentFY - k < hireFY) continue;
     const f = Math.pow(1 + inputs.pay.scheduleColaPct, -k);
+    const step = Math.max(1, first.step - k);
+    const base = basePay(SCHEDULE, first.grade, step, scheduleScale(inputs.pay, SCHEDULE, currentFY)) * f;
+    const incentive = inputs.pay.fitnessIncentive ? base * FITNESS_INCENTIVE_PCT : 0;
+    const overtime = first.overtime * f;
+    const months = cityServiceMonthsAtStart - 12 * k;
+    const longevity = months >= 12 ? LONGEVITY_PER_MONTH * months : 0;
+    const gross = base + incentive + overtime + longevity;
     back.push({
       ...first,
       fiscalYear: currentFY - k,
-      base: first.base * f,
-      incentive: first.incentive * f,
-      overtime: first.overtime * f,
-      longevity: first.longevity,
-      gross: first.gross * f,
-      earnable: first.earnable * f,
+      step,
+      base,
+      incentive,
+      overtime,
+      longevity,
+      gross,
+      earnable: inputs.pay.overtimePensionable ? gross : gross - overtime,
       promoted: false,
     });
   }
@@ -410,7 +425,10 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
     capitalGains: 0,
     earlyWithdrawalPenaltyBase: 0,
   });
-  const marginal = (bumped.total - tax.total) / 10000;
+  // Sick leave cash is paid as wages, so Social Security (if the job is covered) and Medicare tax come out of it too.
+  const payroll =
+    (inputs.socialSecurity.cityJobCovered ? ruleValue<number>('tax:payroll.socialSecurityRate') : 0) + ruleValue<number>('tax:payroll.medicareRate');
+  const marginal = (bumped.total - tax.total) / 10000 + payroll;
   const sickLeave = compareSickLeave({
     hours: sickHours,
     hoursPerDay: WORK_SCHEDULES[inputs.sickLeave.workSchedule].hoursPerDay,
@@ -515,7 +533,8 @@ export function resolveSocialSecurity(
 export function planInputs(inputs: ScenarioInputs, pension: PensionResult, overrides: Partial<PlanInputs> = {}): PlanInputs {
   const startYear = inputs.today.year + 1;
   const d = pension.retirementDate;
-  const toToday = Math.pow(1 + inputs.assumptions.inflation, -(d.year - startYear));
+  // Today's dollars are the dollars of the current year (the year before the plan's first row).
+  const toToday = Math.pow(1 + inputs.assumptions.inflation, -(d.year - inputs.today.year));
   // Sick leave cash, after tax, in today's dollars.
   const sickCash = inputs.sickLeave.choice === 'cash' ? pension.sickLeave.cashAfterTax * toToday : 0;
   const leave = computeLeave(inputs, pension);
@@ -659,7 +678,7 @@ export interface PlopDestination {
   account: Account | undefined;
   /** True when the PLOP is rolled into a pre-tax plan, so no tax is due until it is withdrawn. */
   rollover: boolean;
-  /** Federal and Alabama income tax on the lump sum in the retirement year (0 for a rollover), nominal. */
+  /** Federal income tax on the lump sum in the retirement year (0 for a rollover), nominal. Alabama exempts it. */
   tax: number;
   /** The lump sum after tax, nominal. */
   net: number;
@@ -694,7 +713,8 @@ export function yearsToPayOff(balance: number, payment: number, rate: number): n
 
 /**
  * Where the PLOP goes. Rolled into a pre-tax account (traditional 457(b), IRA, TSP) it isn't taxed until withdrawn.
- * Paid to a taxable or Roth account it is taxed as income in the retirement year, on top of that year's pay and pension.
+ * Paid to a taxable or Roth account it is federal income in the retirement year, on top of that year's pay and pension.
+ * Alabama exempts it, as it does the monthly ERS pension.
  * No 10% early-withdrawal tax: public safety officers who separate at 50 or later, or with 25 years, are exempt.
  */
 export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult, leave = computeLeave(inputs, pension)): PlopDestination {
@@ -711,14 +731,16 @@ export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult
   const mortgageBalance = mortgageBalanceAt(year, ex.mortgageAnnual, ex.mortgagePayoffYear, rate);
   const base = { use, account, rollover, mortgageBalance, toMortgage: 0, mortgagePayoffYear: ex.mortgagePayoffYear, spent: 0 };
   if (lump <= 0 || rollover) return { ...base, tax: 0, net: lump, leftover: lump };
-  const taxOn = (pretaxWithdrawals: number) =>
+  // The PLOP is an ERS benefit: federally taxable, but exempt from Alabama income tax like the monthly pension
+  // (Code of Alabama 36-27-28; RSA tax letters say RSA benefits are "exempt from Alabama Income Tax").
+  const taxOn = (lumpSum: number) =>
     computeTax({
       filing: inputs.filing,
       calendarYear: pension.retirementDate.year,
       over65Count: 0,
-      pension: leave.otherPension,
+      pension: leave.otherPension + lumpSum,
       wages: leave.otherWages,
-      pretaxWithdrawals,
+      pretaxWithdrawals: 0,
       socialSecurity: 0,
       capitalGains: 0,
       earlyWithdrawalPenaltyBase: 0,
@@ -827,6 +849,15 @@ export interface InServiceDeathEligibility {
  * a firefighter. With Tier 1 rules, about 20 years 10 months of actual service plus 4 years 2 months of stress credit
  * reaches 25 years, so the spouse could take a lifetime Option 2 benefit from then on.
  */
+/** Average final salary for a death or retirement on `date`: the highest years among the last 10 full fiscal years before it. */
+function afsAt(pension: PensionResult, tier: Tier, date: YearMonth): number {
+  const fy = fiscalYearOf(date);
+  return averageFinalSalary(
+    pension.salary.filter((y) => y.fiscalYear < fy),
+    tierRules(tier).afsYears,
+  );
+}
+
 export function inServiceDeathEligibility(inputs: ScenarioInputs, pension: PensionResult): InServiceDeathEligibility | null {
   const member = { ...inputs.member, sickLeaveMonths: 0 };
   const start = toIndex(inputs.today);
@@ -838,7 +869,7 @@ export function inServiceDeathEligibility(inputs: ScenarioInputs, pension: Pensi
     const rules = tierRules(inputs.member.tier);
     const spouseAge = ageYears(inputs.survivor.beneficiaryBirth, pension.retirementDate);
     const option2 = estimatedFactors(pension.ageAtRetirement, spouseAge, pension.maximum.monthly, pension.annuitySavings).option2;
-    const maxAtDate = (pension.maximum.afs * (s.creditedMonths / 12) * rules.benefitFactor) / 12;
+    const maxAtDate = (afsAt(pension, inputs.member.tier, date) * (s.creditedMonths / 12) * rules.benefitFactor) / 12;
     return {
       date,
       actualMonths: s.actualMonths,
@@ -871,9 +902,17 @@ export function deathByYear(inputs: ScenarioInputs, pension: PensionResult): Dea
     if (toIndex(date) > toIndex(pension.retirementDate)) break;
     const priorFY = pension.salary.find((y) => y.fiscalYear === fiscalYearOf(date) - 1);
     const s = serviceAt({ ...inputs.member, sickLeaveMonths: 0 }, date);
-    const maxAtDate = (pension.maximum.afs * (s.creditedMonths / 12) * rules.benefitFactor) / 12;
+    const maxAtDate = (afsAt(pension, inputs.member.tier, date) * (s.creditedMonths / 12) * rules.benefitFactor) / 12;
     const yearsIn = pension.salary.filter((y) => y.fiscalYear < fiscalYearOf(date));
-    const contributions = accumulatedContributions(yearsIn.slice(-Math.round(s.actualMonths / 12)), rules.contributionRate);
+    // Start from the RSA balance the member entered, if any; otherwise estimate the whole account.
+    const contributions =
+      inputs.rsaAccountBalance !== null
+        ? accumulatedContributions(
+            yearsIn.filter((y) => y.fiscalYear >= fiscalYearOf(inputs.today)),
+            rules.contributionRate,
+            inputs.rsaAccountBalance,
+          )
+        : accumulatedContributions(yearsIn.slice(-Math.round(s.actualMonths / 12)), rules.contributionRate);
     const d = deathBeforeRetirement({
       service: { ...inputs.member, sickLeaveMonths: 0 },
       date,

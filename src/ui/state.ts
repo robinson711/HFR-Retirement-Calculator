@@ -127,7 +127,12 @@ export function exportJson(inputs: ScenarioInputs) {
 }
 
 export async function importJson(file: File): Promise<ScenarioInputs> {
-  const data = JSON.parse(await file.text()) as { app?: string; inputs?: ScenarioInputs };
+  let data: { app?: string; inputs?: ScenarioInputs };
+  try {
+    data = JSON.parse(await file.text()) as typeof data;
+  } catch {
+    throw new Error('This file is not an HFR retirement scenario.');
+  }
   if (data.app !== 'hfr-retirement' || !data.inputs) throw new Error('This file is not an HFR retirement scenario.');
   return fromSaved(data.inputs);
 }

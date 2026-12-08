@@ -99,11 +99,11 @@
       "status": "estimate"
     },
     "alabama.exemptIncome": {
-      "label": "Alabama exempts ERS pensions and Social Security",
-      "value": ["ers-pension", "social-security"],
+      "label": "Alabama exempts ERS benefits (the monthly pension and a PLOP lump sum) and Social Security",
+      "value": ["ers-pension", "ers-plop", "social-security"],
       "unit": "",
       "source": "al-exempt-income",
-      "citation": "Income Exempt from Alabama Income Taxation; Form 40 booklet p.7",
+      "citation": "Income Exempt from Alabama Income Taxation; Form 40 booklet p.7. The PLOP is an ERS benefit; RSA's tax letters say RSA retirement and DROP payments are exempt from Alabama income tax",
       "status": "verified"
     },
     "alabama.retirementExclusion": {
