@@ -187,4 +187,20 @@ describe('PLOP to pay down the mortgage or for a large purchase', () => {
     expect(plop.variants[1]!.label).toMatch(/mortgage/);
     expect(plop.variants[1]!.note).toMatch(/income tax now/);
   });
+  it('uses overtime and exact pay the member knows', () => {
+    const inputs = defaultInputs();
+    const base = computePension(inputs);
+    const top = base.afsYears.map((y) => y.fiscalYear);
+    const overtime = Object.fromEntries(top.map((fy) => [String(fy), 15000]));
+    const withOt = computePension({ ...inputs, pay: { ...inputs.pay, knownPayOn: true, knownPay: { overtime, exact: {} } } });
+    expect(withOt.maximum.afs).toBeGreaterThan(base.maximum.afs);
+    const off = computePension({ ...inputs, pay: { ...inputs.pay, knownPayOn: false, knownPay: { overtime, exact: {} } } });
+    expect(off.maximum.afs).toBeCloseTo(base.maximum.afs, 6);
+    // Retiring soon: finished years can be typed in exactly.
+    const soon = { ...inputs, retirement: { ...inputs.retirement, dateOverride: { year: 2028, month: 1 } } };
+    const exact = { '2024': 200000, '2025': 201000, '2026': 202000 };
+    const p = computePension({ ...soon, pay: { ...soon.pay, knownPayOn: true, knownPay: { overtime: {}, exact } } });
+    expect(p.salary.filter((y) => y.exact).map((y) => y.fiscalYear)).toEqual([2024, 2025, 2026]);
+    expect(p.maximum.afs).toBeCloseTo(201000, 6);
+  });
 });

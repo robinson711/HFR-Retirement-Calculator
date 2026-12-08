@@ -51,6 +51,8 @@ export function fromSaved(saved: Partial<ScenarioInputs>): ScenarioInputs {
   const base = defaultInputs(today());
   const pay = { ...base.pay, ...(saved.pay ?? {}) } as ScenarioInputs['pay'] & { fitnessIncentivePct?: number };
   if (typeof pay.fitnessIncentive !== 'boolean') pay.fitnessIncentive = (pay.fitnessIncentivePct ?? 0.05) > 0;
+  pay.knownPay = { overtime: { ...(pay.knownPay?.overtime ?? {}) }, exact: { ...(pay.knownPay?.exact ?? {}) } };
+  pay.knownPayOn = !!pay.knownPayOn;
   for (const old of ['missingColaPct', 'fitnessIncentivePct', 'fitnessStopsFiscalYear', 'promotionRaisePerGrade']) delete (pay as Record<string, unknown>)[old];
   const sickLeave = { ...base.sickLeave, ...(saved.sickLeave ?? {}) };
   const oldSick = sickLeave as Record<string, unknown>;

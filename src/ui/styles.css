@@ -237,10 +237,10 @@ p { margin: 0 0 12px; }
 .toggle label { font-weight: 600; font-size: 0.94rem; }
 .toggle .hint { grid-column: 2; margin-top: 0; }
 .hint { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
-fieldset.account, fieldset.promotion {
+fieldset.account, fieldset.promotion, fieldset.known-pay {
   border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 6px; margin: 0 0 16px; background: var(--surface-2);
 }
-fieldset.account legend, fieldset.promotion legend { font-weight: 700; font-size: 0.95rem; padding: 0 6px; }
+fieldset.account legend, fieldset.promotion legend, fieldset.known-pay legend { font-weight: 700; font-size: 0.95rem; padding: 0 6px; }
 fieldset.account h4 { margin: 8px 0 8px; font-size: 0.75rem; }
 .promotion-result { margin: 0 0 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .total-line { margin: 4px 0 14px; padding: 10px 12px; background: var(--accent-soft); border-radius: var(--radius-sm); }
@@ -389,3 +389,9 @@ details.letter-panel .letter-title { flex: 1 1 auto; }
 details.letter-panel > p { color: var(--text); }
 details.letter-panel input { border-color: var(--letter-border); }
 .takehome-stops { margin-top: 16px; }
+
+.known-year { padding: 10px 0 4px; border-top: 1px solid var(--border); }
+.known-year:first-of-type { border-top: 0; }
+.known-year-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.known-year-head .hint { margin-top: 0; }
+.avg-chip { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }

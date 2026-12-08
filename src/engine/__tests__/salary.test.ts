@@ -1,5 +1,5 @@
 import schedule from '../../data/salary-schedule.json';
-import { promotionStep, salaryPath, type PayInputs, type SalarySchedule } from '../salary';
+import { applyKnownPay, capEarnable, promotionStep, salaryPath, type PayInputs, type SalarySchedule, type SalaryYear } from '../salary';
 
 const s = schedule as SalarySchedule;
 const inputs: PayInputs = {
@@ -75,5 +75,29 @@ describe('salary path', () => {
   it('ignores a promotion that is not to a higher grade', () => {
     const path = salaryPath(s, { ...inputs, promotions: [{ grade: '14P', fiscalYear: 2028 }] }, 2028);
     expect(path[1]).toMatchObject({ grade: '15P', promoted: false });
+  });
+});
+
+describe('known pay by year', () => {
+  const year = (fy: number): SalaryYear => ({
+    fiscalYear: fy, grade: '15P', step: 10, base: 80000, incentive: 4000, overtime: 5000, longevity: 1000,
+    gross: 90000, earnable: 90000, promoted: false,
+  });
+  it('swaps in overtime for a year and still caps it', () => {
+    const [y] = applyKnownPay([year(2030)], { overtime: { '2030': 30000 }, exact: {} }, true, 2027);
+    expect(y!.overtime).toBe(30000);
+    expect(y!.earnable).toBe(115000);
+    expect(capEarnable([y!], 1.2)[0]!.earnable).toBe(96000);
+  });
+  it('uses an exact figure only for finished years, uncapped', () => {
+    const [past, future] = applyKnownPay([year(2025), year(2030)], { overtime: {}, exact: { '2025': 120000, '2030': 120000 } }, true, 2027);
+    expect(past!.exact).toBe(true);
+    expect(capEarnable([past!], 1.2)[0]!.earnable).toBe(120000);
+    expect(future!.exact).toBeUndefined();
+    expect(future!.earnable).toBe(90000);
+  });
+  it('leaves overtime out of RSA pay when it is not pensionable', () => {
+    const [y] = applyKnownPay([year(2030)], { overtime: { '2030': 10000 }, exact: {} }, false, 2027);
+    expect(y!.earnable).toBe(85000);
   });
 });

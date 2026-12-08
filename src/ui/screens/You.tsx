@@ -1,4 +1,4 @@
-import { SCHEDULE, type ScenarioInputs } from '../../engine/model';
+import { computePension, SCHEDULE, type ScenarioInputs } from '../../engine/model';
 import { basePay, gradeOrder, PROMOTION_RAISE_PER_GRADE, salaryPath, type Promotion } from '../../engine/salary';
 import { fiscalYearOf } from '../../engine/service';
 import { WORK_SCHEDULES, type WorkSchedule } from '../../engine/sickLeave';
@@ -91,8 +91,9 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
           label="Overtime per year (today's dollars)"
           value={inputs.pay.overtimeAnnual}
           onChange={(v) => set((s) => ({ ...s, pay: { ...s.pay, overtimeAnnual: v } }))}
-          hint="Counts toward RSA pay, but total pay counted is capped at 120% of base pay (125% for Tier II)."
+          hint="Counts toward RSA pay, but total pay counted is capped at 120% of base pay (125% for Tier II). Used for every year you don't enter below."
         />
+        <KnownPay inputs={inputs} set={set} />
       </Section>
 
       <Promotions inputs={inputs} set={set} />
@@ -152,6 +153,93 @@ function promotionResults(inputs: ScenarioInputs): Array<PromotionResult | null>
       jumped: grades.indexOf(y.grade) - grades.indexOf(y.promotedFrom.grade),
     };
   });
+}
+
+/** Overtime by fiscal year, and exact RSA pay for finished years, across the 10 years RSA averages from. */
+function KnownPay({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
+  const on = inputs.pay.knownPayOn;
+  const known = inputs.pay.knownPay;
+  const currentFY = fiscalYearOf(inputs.today);
+  const capPct = inputs.member.tier === 'tier2' ? '125%' : '120%';
+  const setKnown = (kind: 'overtime' | 'exact', fy: number, v: number | null) =>
+    set((s) => {
+      const next = { ...s.pay.knownPay[kind] };
+      if (v === null) delete next[String(fy)];
+      else next[String(fy)] = v;
+      return { ...s, pay: { ...s.pay, knownPay: { ...s.pay.knownPay, [kind]: next } } };
+    });
+  const toggle = (
+    <Toggle
+      label="I know my pay for specific years"
+      checked={on}
+      onChange={(knownPayOn) => set((s) => ({ ...s, pay: { ...s.pay, knownPayOn } }))}
+      hint="RSA averages your highest 3 of the last 10 fiscal years (highest 5 for Tier II). Enter overtime for any of those years, or the exact pay RSA counted for a year that's already over."
+    />
+  );
+  if (!on) return toggle;
+
+  const p = computePension(inputs);
+  const estimate = computePension({ ...inputs, pay: { ...inputs.pay, knownPayOn: false } });
+  const window = p.salary.slice(-10).reverse();
+  const estimateOf = (fy: number) => estimate.salary.find((y) => y.fiscalYear === fy);
+  const inAverage = (fy: number) => p.afsYears.some((x) => x.fiscalYear === fy);
+  const entered = Object.keys(known.overtime).length + Object.keys(known.exact).length;
+  return (
+    <>
+      {toggle}
+      <fieldset className="known-pay">
+        <legend>Your pay, FY{window[window.length - 1]?.fiscalYear} to FY{window[0]?.fiscalYear}</legend>
+        <p className="hint">
+          Base pay, fitness incentive and longevity are still calculated from the schedule. Overtime you type here is in that year&apos;s dollars and replaces the
+          estimate above for that year; RSA still counts pay only up to {capPct} of base pay. For a finished year you can type the exact pay RSA counted instead,
+          and it replaces the whole calculation for that year. Gray numbers are our estimates; leave a box blank to keep them.
+        </p>
+        {window.map((y) => {
+          const est = estimateOf(y.fiscalYear);
+          const finished = y.fiscalYear < currentFY;
+          const ot = known.overtime[String(y.fiscalYear)];
+          const ex = known.exact[String(y.fiscalYear)];
+          return (
+            <div className="known-year" key={y.fiscalYear}>
+              <div className="known-year-head">
+                <strong>FY{y.fiscalYear}</strong> <span className="hint">Oct {y.fiscalYear - 1} to Sep {y.fiscalYear}{finished ? ', finished' : ''}</span>
+                {inAverage(y.fiscalYear) && <span className="avg-chip">In your average</span>}
+              </div>
+              <div className="row">
+                <MoneyField
+                  label={`Overtime in FY${y.fiscalYear}`}
+                  value={ot ?? NaN}
+                  placeholder={est ? Math.round(est.overtime).toLocaleString('en-US') : undefined}
+                  onChange={(v) => setKnown('overtime', y.fiscalYear, v)}
+                  onClear={() => setKnown('overtime', y.fiscalYear, null)}
+                  blankNote=""
+                />
+                {finished && (
+                  <MoneyField
+                    label={`Exact pay RSA counted in FY${y.fiscalYear}`}
+                    value={ex ?? NaN}
+                    placeholder={est ? Math.round(est.earnable).toLocaleString('en-US') : undefined}
+                    onChange={(v) => setKnown('exact', y.fiscalYear, v > 0 ? v : null)}
+                    onClear={() => setKnown('exact', y.fiscalYear, null)}
+                    blankNote=""
+                  />
+                )}
+              </div>
+              <p className="hint">
+                Counted by RSA: <strong>{dollars(y.earnable)}</strong>
+                {y.exact ? ' (your exact figure)' : y.earnable < (inputs.pay.overtimePensionable ? y.gross : y.gross - y.overtime) - 0.5 ? ` (capped at ${capPct} of ${dollars(y.base)} base pay; ${dollars(y.gross - y.earnable)} over the cap)` : ''}
+              </p>
+            </div>
+          );
+        })}
+        {entered > 0 && (
+          <button type="button" className="link-button" onClick={() => set((s) => ({ ...s, pay: { ...s.pay, knownPay: { overtime: {}, exact: {} } } }))}>
+            Clear all years and use the estimates
+          </button>
+        )}
+      </fieldset>
+    </>
+  );
 }
 
 function Promotions({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
