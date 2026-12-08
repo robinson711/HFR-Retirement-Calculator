@@ -2,7 +2,7 @@ import type { ScenarioInputs, ScenarioResult } from '../../engine/model';
 import { BalanceChart, IncomeChart } from '../charts';
 import { Assumptions, KeyNumber, Note, ShowMath, Table } from '../components';
 import { k, pct } from '../format';
-import { completeOrder, type AccountKind } from '../../engine/cashflow';
+import { completeOrder, rmdStartAge, type AccountKind } from '../../engine/cashflow';
 
 const KIND_NAMES: Record<AccountKind, string> = {
   taxable: 'taxable',
@@ -58,9 +58,15 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
           Each year: income (pension, second job, Social Security) pays spending first. Withdrawals cover the rest plus taxes, in your withdrawal order. Extra income is
           saved to the taxable account. All figures are today's dollars.
         </p>
+        <p>
+          Required minimum distributions (RMDs): from age {rmdStartAge(inputs.member.birth.year)} the IRS makes you take a minimum each year from your
+          traditional 457(b) and other pre-tax accounts, even if you don&apos;t need it: last December 31&apos;s balance divided by the IRS Uniform Lifetime
+          Table number for your age (24.6 at 75). It is taxed as income. Whatever you don&apos;t spend goes to the taxable account. Roth accounts have no RMDs.
+          Your spouse&apos;s accounts follow your spouse&apos;s age.
+        </p>
         <Table
           caption="Year-by-year cash flow (today's dollars)"
-          head={['Year', 'Age', 'Pension', 'Job', 'Social Security', 'Withdrawals', 'Taxes', 'Spending', 'Balance']}
+          head={['Year', 'Age', 'Pension', 'Job', 'Social Security', 'Withdrawals', 'Of which RMD', 'Taxes', 'Spending', 'Balance']}
           rows={projection.rows.map((r) => [
             String(r.year),
             String(r.memberAge),
@@ -68,6 +74,7 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
             k(r.job),
             k(r.socialSecurity),
             k(r.withdrawals.taxable + r.withdrawals['457b'] + r.withdrawals.roth457 + r.withdrawals.pretax + r.withdrawals.roth),
+            r.rmd > 0 ? k(r.rmd) : '\u2014',
             k(r.taxes),
             k(r.spending),
             k(r.balance),

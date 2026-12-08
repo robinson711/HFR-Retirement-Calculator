@@ -71,7 +71,22 @@ const PERIODS = () => ruleValue<number>('insurance:city.payPeriods');
 const small = (table: Tiered<'self' | 'plus1' | 'family'>, tier: SmallTier) => (tier === 'none' ? 0 : table[tier]);
 
 export interface PremiumLine {
-  key: 'medical' | 'dental' | 'vision' | 'life' | 'accident' | 'cancer' | 'partB' | 'partD' | 'medigap' | 'advantage' | 'familyOnCity';
+  key:
+    | 'medical'
+    | 'dental'
+    | 'vision'
+    | 'life'
+    | 'accident'
+    | 'cancer'
+    | 'partB'
+    | 'partD'
+    | 'medigap'
+    | 'advantage'
+    | 'spousePartB'
+    | 'spouseMedigap'
+    | 'spousePartD'
+    | 'spouseAdvantage'
+    | 'familyOnCity';
   label: string;
   monthly: number;
 }
@@ -114,11 +129,17 @@ export function retireePremiums(c: InsuranceChoices): PremiumLine[] {
  * rate minus the retiree-only rate. The City's FAQ says dependents can stay on if they re-enroll within 30 days;
  * the exact rate they pay is not published, so this is an estimate.
  */
-export function familyOnCityEstimate(c: InsuranceChoices): number {
+export function familyOnCityEstimate(c: InsuranceChoices, spouseOnMedicare = false): number {
   if (c.medical === 'none' || c.tier === 'self') return 0;
+  // A spouse who is 65 too moves to Medicare, so only children stay on the City plan.
+  const tier: MedicalTier = spouseOnMedicare ? (c.tier === 'spouse' ? 'self' : c.tier === 'family' ? 'children' : c.tier) : c.tier;
+  if (tier === 'self') return 0;
   const med = ruleValue<Record<'ppo' | 'hdhp', Tiered<MedicalTier>>>('insurance:city.retiree.medical')[c.medical];
-  return Math.max(0, med[c.tier] - med.self);
+  return Math.max(0, med[tier] - med.self);
 }
+
+/** Whether the coverage includes a spouse. */
+export const coversSpouse = (c: InsuranceChoices) => c.medical !== 'none' && (c.tier === 'spouse' || c.tier === 'family');
 
 export interface IrmaaBand {
   single: number | null;
@@ -144,7 +165,7 @@ export function irmaa(filing: FilingStatus, magi: number): { partB: number; part
  * Monthly premiums from 65 for you, in Medicare-table (2027) dollars except the City lines, which are 2026.
  * The caller grows both with inflation. `magi` is in Medicare-table dollars.
  */
-export function medicarePremiums(c: InsuranceChoices, filing: FilingStatus, magi: number): PremiumLine[] {
+export function medicarePremiums(c: InsuranceChoices, filing: FilingStatus, magi: number, spouseOnMedicare = false): PremiumLine[] {
   const add = irmaa(filing, magi);
   const m = c.medicare;
   const partB = ruleValue<number>('insurance:medicare.partB') + add.partB;
@@ -155,7 +176,18 @@ export function medicarePremiums(c: InsuranceChoices, filing: FilingStatus, magi
   } else {
     lines.push({ key: 'advantage', label: 'Medicare Advantage plan', monthly: m.advantageMonthly + add.partD });
   }
-  const family = m.familyOnCityMonthly ?? familyOnCityEstimate(c);
+  // A spouse who is 65 or older leaves City medical too and pays their own Medicare premiums, assumed to be the same
+  // choices and prices. IRMAA is figured on joint income, so the same surcharge applies to each of you.
+  if (spouseOnMedicare) {
+    lines.push({ key: 'spousePartB', label: 'Spouse: Medicare Part B', monthly: partB });
+    if (m.path === 'medigap') {
+      lines.push({ key: 'spouseMedigap', label: 'Spouse: Medigap', monthly: m.medigapMonthly });
+      lines.push({ key: 'spousePartD', label: 'Spouse: Part D drug plan', monthly: m.partDMonthly + add.partD });
+    } else {
+      lines.push({ key: 'spouseAdvantage', label: 'Spouse: Medicare Advantage plan', monthly: m.advantageMonthly + add.partD });
+    }
+  }
+  const family = m.familyOnCityMonthly ?? familyOnCityEstimate(c, spouseOnMedicare);
   if (family > 0) lines.push({ key: 'familyOnCity', label: 'City medical for family under 65', monthly: family });
   lines.push({ key: 'dental', label: 'Dental (Delta)', monthly: small(ruleValue('insurance:city.retiree.dental'), c.dental) });
   lines.push({ key: 'vision', label: 'Vision (VSP)', monthly: small(ruleValue('insurance:city.retiree.vision'), c.vision) });
@@ -184,5 +216,5 @@ export const sumMonthly = (lines: PremiumLine[]) => lines.reduce((a, l) => a + l
  * and life, accident and cancer policies aren't health insurance, so they are left out.
  */
 export function psoEligibleMonthly(lines: PremiumLine[]): number {
-  return lines.filter((l) => !['partB', 'life', 'accident', 'cancer'].includes(l.key)).reduce((a, l) => a + l.monthly, 0);
+  return lines.filter((l) => !['partB', 'spousePartB', 'life', 'accident', 'cancer'].includes(l.key)).reduce((a, l) => a + l.monthly, 0);
 }
