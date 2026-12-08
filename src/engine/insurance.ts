@@ -180,7 +180,7 @@ export const sumMonthly = (lines: PremiumLine[]) => lines.reduce((a, l) => a + l
 
 /**
  * Premiums that can count toward the $3,000 retired public safety officer exclusion: health, dental, vision or
- * long-term care paid straight from the pension or 457(b) to the insurer. Part B comes out of Social Security,
+ * long-term care, paid from the pension or 457(b) or by you (direct payment isn't required after 2022). Part B is left out to be safe,
  * and life, accident and cancer policies aren't health insurance, so they are left out.
  */
 export function psoEligibleMonthly(lines: PremiumLine[]): number {

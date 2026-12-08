@@ -229,8 +229,8 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
         </li>
         <li>
           <strong>You pay the companies directly.</strong> The City can&apos;t take premiums out of your pension; BCBS, Delta (through Morgan White) and VSP bill
-          you. To get the $3,000 retired firefighter tax break, have the premiums paid straight from your pension (RSA HELPS program) or your Nationwide 457(b)
-          (Provision 845).
+          you. You still get the $3,000 retired firefighter tax break when you pay the bills yourself: since 2023 the premiums no longer have to be paid
+          straight from your pension or 457(b) (IRS Publication 575). Having RSA (HELPS) or your Nationwide 457(b) pay them directly is optional.
         </li>
         <li>
           <strong>ALFRBP cancer policy.</strong> The City pays for it now. You can keep it at the active firefighter rate if you apply within 91 days of leaving

@@ -2,6 +2,15 @@ import type { ScenarioInputs, ScenarioResult } from '../../engine/model';
 import { BalanceChart, IncomeChart } from '../charts';
 import { Assumptions, KeyNumber, Note, ShowMath, Table } from '../components';
 import { k, pct } from '../format';
+import { completeOrder, type AccountKind } from '../../engine/cashflow';
+
+const KIND_NAMES: Record<AccountKind, string> = {
+  taxable: 'taxable',
+  '457b': 'traditional 457(b)',
+  pretax: 'other pre-tax (TSP, IRA)',
+  roth457: 'Roth 457(b)',
+  roth: 'Roth IRA',
+};
 
 export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: ScenarioResult }) {
   const { projection, monteCarlo: mc, sustainable } = result;
@@ -39,7 +48,7 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
           ['Inflation', pct(a.inflation)],
           ['Pension COLA', `${pct(a.pensionCola)} (not guaranteed)`],
           ['Taxes', '2026 federal brackets and Alabama rules, indexed to inflation'],
-          ['Withdrawal order', inputs.withdrawalOrder.join(' → ')],
+          ['Withdrawal order', completeOrder(inputs.withdrawalOrder).map((kind) => KIND_NAMES[kind]).join(' → ')],
         ]}
       />
       <IncomeChart data={income} />

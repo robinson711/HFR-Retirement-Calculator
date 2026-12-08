@@ -37,7 +37,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
   return (
     <div className="stack">
       <div className="keys">
-        <KeyNumber label="Monthly pension" value={monthly(p.finalMonthly)} sub={`${k(p.finalMonthly * 12)} a year, ${OPTION_LABELS[inputs.survivor.option]}${p.plop.lumpSum > 0 ? ', after PLOP' : ''}`} />
+        <KeyNumber label="Monthly pension" value={monthly(p.finalMonthly)} sub={`${k(p.finalMonthly * 12)} a year in ${p.retirementDate.year} dollars, ${OPTION_LABELS[inputs.survivor.option]}${p.plop.lumpSum > 0 ? ', after PLOP' : ''}`} />
         <KeyNumber label="Retire" value={ym(p.retirementDate)} sub={`Age ${Math.floor(p.ageAtRetirement)}, ${years(p.service.creditedMonths)} of credit`} />
         <KeyNumber label="Maximum benefit" value={monthly(p.maximum.monthly)} sub="Before any survivor option or PLOP" />
       </div>
@@ -193,7 +193,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         {p.plop.lumpSum > 0 && !plopDest.rollover && (
           <Note>
             {plopDest.use === 'account' ? "This account isn't a pre-tax retirement plan, so the" : 'The'} lump sum is taxed as income in {p.retirementDate.year}: about{' '}
-            {dollars(plopDest.tax)} in federal and Alabama tax, leaving <strong>{dollars(plopDest.net)}</strong>.{' '}
+            {dollars(plopDest.tax)} in federal income tax (Alabama doesn't tax RSA benefits), leaving <strong>{dollars(plopDest.net)}</strong>.{' '}
             {plopDest.use === 'mortgage'
               ? plopDest.toMortgage >= plopDest.mortgageBalance - 0.5
                 ? `That pays off your ${dollars(plopDest.mortgageBalance)} mortgage, so its ${dollars(inputs.expenses.mortgageAnnual)} yearly payment stops${plopDest.leftover > 500 ? `, and ${dollars(plopDest.leftover)} is left for savings` : ''}.`
