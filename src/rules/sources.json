@@ -235,6 +235,19 @@
       "url": "https://www.tarcog.us/",
       "asOf": "2024-01-01",
       "note": "Copy supplied by the user. Free, unbiased Medicare counseling: 256-830-0818."
+    },
+    "fr-2020-24723": {
+      "title": "Updated Life Expectancy and Distribution Period Tables (T.D. 9930), 85 FR 72472",
+      "publisher": "Internal Revenue Service / Federal Register",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2020-11-12/html/2020-24723.htm",
+      "asOf": "2026-12-08"
+    },
+    "fr-2024-14543": {
+      "title": "Required Minimum Distributions, proposed regulations reflecting SECURE 2.0, 89 FR 58644",
+      "publisher": "Internal Revenue Service / Federal Register",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2024-07-19/html/2024-14543.htm",
+      "asOf": "2026-12-08",
+      "note": "Applicable age by birth year, and no lifetime RMDs from designated Roth accounts."
     }
   }
 }

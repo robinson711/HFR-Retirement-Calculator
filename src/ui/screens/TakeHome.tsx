@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { familyOnCityEstimate, type AccidentOption, type CancerOption, type InsuranceChoices, type MedicalPlan, type MedicalTier, type MedicarePath, type PremiumLine, type SmallTier } from '../../engine/insurance';
+import { coversSpouse, familyOnCityEstimate, type AccidentOption, type CancerOption, type InsuranceChoices, type MedicalPlan, type MedicalTier, type MedicarePath, type PremiumLine, type SmallTier } from '../../engine/insurance';
 import { takeHomeComparison, type PensionResult, type PremiumPhase, type ScenarioInputs } from '../../engine/model';
 import { tierRules } from '../../engine/pension';
 import { ruleValue } from '../../engine/rules';
@@ -40,7 +40,23 @@ const CANCER: Array<[CancerOption, string]> = [
   ['high', 'High option'],
 ];
 
-const ORDER: Array<PremiumLine['key']> = ['medical', 'partB', 'medigap', 'partD', 'advantage', 'familyOnCity', 'dental', 'vision', 'life', 'accident', 'cancer'];
+const ORDER: Array<PremiumLine['key']> = [
+  'medical',
+  'partB',
+  'medigap',
+  'partD',
+  'advantage',
+  'spousePartB',
+  'spouseMedigap',
+  'spousePartD',
+  'spouseAdvantage',
+  'familyOnCity',
+  'dental',
+  'vision',
+  'life',
+  'accident',
+  'cancer',
+];
 
 /** One row per coverage line, across the phases shown (working, retired before 65, from 65). */
 function premiumRows(phases: PremiumPhase[]): ReactNode[][] {
@@ -83,7 +99,8 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
   const partB = ruleValue<number>('insurance:medicare.partB');
   const irmaaBands = ruleValue<Array<{ single: number | null; mfj: number | null; partB: number; partD: number }>>('insurance:medicare.irmaa');
   const firstIrmaa = irmaaBands[0]![inputs.filing === 'mfj' ? 'mfj' : 'single']!;
-  const familyEstimate = familyOnCityEstimate(ins);
+  const spouseOnMedicare = !!at65?.spouseOnMedicare;
+  const familyEstimate = familyOnCityEstimate(ins, spouseOnMedicare);
 
   return (
     <Section title="Take-home pay: working vs. retired" who="you">
@@ -307,19 +324,23 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
                 hint="Alabama average $7.76 in 2027; $0 plans are available. You still pay Part B."
               />
             )}
-            {ins.source === 'city' && ins.medical !== 'none' && ins.tier !== 'self' && (
+            {ins.source === 'city' && ins.medical !== 'none' && ins.tier !== 'self' && (familyEstimate > 0 || ins.medicare.familyOnCityMonthly !== null) && (
               <MoneyField
-                label="City medical for family under 65 (per month)"
+                label={spouseOnMedicare ? 'City medical for children under 65 (per month)' : 'City medical for family under 65 (per month)'}
                 value={ins.medicare.familyOnCityMonthly ?? familyEstimate}
                 step={10}
                 onChange={(v) => setMedicare({ familyOnCityMonthly: v })}
-                hint={`Estimate: your tier's retiree rate minus the retiree-only rate (${cents(familyEstimate)}). Ask HR Benefits for the real rate. Set to 0 if your spouse is 65 or older too.`}
+                hint={`Estimate: the retiree rate for ${spouseOnMedicare ? 'you + children' : 'your tier'} minus the retiree-only rate (${cents(familyEstimate)}). Ask HR Benefits for the real rate.`}
               />
             )}
           </div>
           <Note>
-            This is for you only. A spouse who turns 65 pays their own Part B and Medigap or Advantage premium, about the same again. Free, unbiased help:
-            SHIP counselors at TARCOG, 256-830-0818.
+            {spouseOnMedicare
+              ? `Your spouse is 65 or older by ${at65?.year ?? ''} too, so they leave City medical and pay their own Medicare premiums. The app assumes the same path and prices as yours.`
+              : inputs.filing === 'mfj' && coversSpouse(ins)
+                ? 'Your spouse (the beneficiary birth date on this tab) is under 65 that year, so they stay on the City plan until they turn 65. Then they pay their own Part B and Medigap or Advantage premium, about the same as yours.'
+                : 'This is for you only. A spouse who isn’t on your City coverage pays their own Part B and Medigap or Advantage premium at 65.'}{' '}
+            Free, unbiased help: SHIP counselors at TARCOG, 256-830-0818.
           </Note>
         </>
       )}

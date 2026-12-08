@@ -115,6 +115,8 @@ export interface YearRow {
   balance: number;
   balances: Record<AccountKind, number>;
   shortfall: number;
+  /** Required minimum distributions taken this year (part of withdrawals), today's dollars. */
+  rmd: number;
   pensionSuspended: boolean;
 }
 
@@ -137,6 +139,28 @@ export function completeOrder(order: AccountKind[]): AccountKind[] {
   }
   for (const k of KINDS) if (!out.includes(k)) out.push(k);
   return out;
+}
+
+/** Age required minimum distributions start, by birth year (IRC 401(a)(9)(C)(v)). */
+export function rmdStartAge(birthYear: number): number {
+  const ages = ruleValue<{ born1951to1959: number; born1960orLater: number }>('tax:federal.rmdStartAge');
+  if (birthYear >= 1960) return ages.born1960orLater;
+  if (birthYear >= 1951) return ages.born1951to1959;
+  return 72;
+}
+
+/**
+ * Required minimum distribution for a year: last December 31 balance / the Uniform Lifetime Table period for the
+ * owner's age that year. Only pre-tax accounts (traditional 457(b), TSP, 401(k), IRA); Roth accounts have none.
+ */
+export function requiredMinimum(kind: AccountKind, birthYear: number, year: number, priorYearEndBalance: number): number {
+  if (kind !== '457b' && kind !== 'pretax') return 0;
+  const age = year - birthYear;
+  if (age < rmdStartAge(birthYear) || priorYearEndBalance <= 0) return 0;
+  const table = ruleValue<Record<string, number>>('tax:federal.rmdUniformTable');
+  const ages = Object.keys(table).map(Number);
+  const period = table[String(Math.min(age, Math.max(...ages)))]!;
+  return priorYearEndBalance / period;
 }
 
 /** Real return for one year from a nominal draw. */
@@ -171,6 +195,13 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     const spouseAge = plan.spouseBirthYear === null ? null : year - plan.spouseBirthYear;
     const retired = year >= plan.retirementYear;
     const memberAlive = plan.memberDeathYear === null || year < plan.memberDeathYear;
+
+    // Balances on December 31 of last year, for required minimum distributions.
+    const yearStart = new Map(accounts.map((acc) => [acc, acc.balance]));
+    // A surviving spouse treats the member's accounts as their own (spousal rollover).
+    const ownerBirthYear = (acc: Account) =>
+      acc.owner === 'spouse' || !memberAlive ? (plan.spouseBirthYear ?? plan.memberBirthYear) : plan.memberBirthYear;
+    let rmdTotal = 0;
 
     // Lump sums at retirement.
     if (year === plan.retirementYear) {
@@ -250,28 +281,43 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     if (retired) {
       const over65Count = (memberAlive && memberAge >= 65 ? 1 : 0) + (spouseAge !== null && spouseAge >= 65 ? 1 : 0);
       const filing: FilingStatus = plan.filing === 'mfj' && memberAlive ? 'mfj' : plan.filing === 'mfj' ? 'single' : plan.filing;
-      // Iterate: withdrawals depend on taxes, taxes on withdrawals.
-      let need = spending - (pension + job + ss);
-      let tax = 0;
-      let take = zeroByKind();
-      let gains = 0;
-      let penaltyBase = 0;
-      for (let iter = 0; iter < 8; iter++) {
-        take = zeroByKind();
-        gains = 0;
-        penaltyBase = 0;
-        let remaining = Math.max(0, need + tax);
+      // Required minimum distributions come out first, whatever the spending need (IRC 401(a)(9)).
+      const rmds = new Map<(typeof accounts)[number], number>();
+      for (const acc of accounts) {
+        const r = requiredMinimum(acc.kind, ownerBirthYear(acc), year, yearStart.get(acc) ?? 0);
+        if (r > 0) rmds.set(acc, Math.min(r, acc.balance));
+      }
+      rmdTotal = [...rmds.values()].reduce((a, v) => a + v, 0);
+      // Withdrawals for a cash need: the RMDs, then the rest in the chosen account order.
+      const pick = (cash: number) => {
+        const amounts = new Map(rmds);
+        let remaining = Math.max(0, cash) - rmdTotal;
         for (const kind of withdrawalOrder) {
           for (const acc of accounts.filter((x) => x.kind === kind)) {
             if (remaining <= 0) break;
-            const w = Math.min(acc.balance, remaining);
-            take[kind] += w;
+            const w = Math.min(acc.balance - (amounts.get(acc) ?? 0), remaining);
+            if (w <= 0) continue;
+            amounts.set(acc, (amounts.get(acc) ?? 0) + w);
             remaining -= w;
-            if (kind === 'taxable' && acc.balance > 0) gains += w * Math.max(0, 1 - acc.basis / acc.balance);
-            const ownerAge = acc.owner === 'member' ? memberAge : (spouseAge ?? memberAge);
-            // 457(b) has no 10% penalty after separation; IRA/TSP withdrawals before 59 1/2 do (simplified).
-            if (kind === 'pretax' && ownerAge < 60) penaltyBase += w;
           }
+        }
+        return { amounts, short: Math.max(0, remaining) };
+      };
+      // Iterate: withdrawals depend on taxes, taxes on withdrawals.
+      const need = spending - (pension + job + ss);
+      let tax = 0;
+      let picked = pick(need);
+      for (let iter = 0; iter < 8; iter++) {
+        picked = pick(need + tax);
+        const take = zeroByKind();
+        let gains = 0;
+        let penaltyBase = 0;
+        for (const [acc, w] of picked.amounts) {
+          take[acc.kind] += w;
+          if (acc.kind === 'taxable' && acc.balance > 0) gains += w * Math.max(0, 1 - acc.basis / acc.balance);
+          const ownerAge = acc.owner === 'member' ? memberAge : (spouseAge ?? memberAge);
+          // 457(b) has no 10% penalty after separation; IRA/TSP withdrawals before 59 1/2 do (simplified).
+          if (acc.kind === 'pretax' && ownerAge < 60) penaltyBase += w;
         }
         const t = computeTax({
           filing,
@@ -287,36 +333,30 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
           psoExclusion: Math.min(psoCap, pension + take['457b']),
         });
         psoExcluded = Math.min(psoCap, pension + take['457b']);
-        if (Math.abs(t.total - tax) < 0.5) {
-          tax = t.total;
-          break;
-        }
+        const done = Math.abs(t.total - tax) < 0.5;
         tax = t.total;
+        if (done) break;
       }
+      picked = pick(need + tax);
       taxes = tax;
       // Apply the final withdrawals.
-      const total = Math.max(0, need + tax);
-      let remaining = total;
-      for (const kind of withdrawalOrder) {
-        for (const acc of accounts.filter((x) => x.kind === kind)) {
-          if (remaining <= 0) break;
-          const w = Math.min(acc.balance, remaining);
-          if (acc.kind === 'taxable' && acc.balance > 0) acc.basis -= acc.basis * (w / acc.balance);
-          acc.balance -= w;
-          withdrawals[kind] += w;
-          remaining -= w;
-        }
+      let withdrawn = 0;
+      for (const [acc, w] of picked.amounts) {
+        if (acc.kind === 'taxable' && acc.balance > 0) acc.basis -= acc.basis * (w / acc.balance);
+        acc.balance -= w;
+        withdrawals[acc.kind] += w;
+        withdrawn += w;
       }
-      shortfall = remaining;
-      // Surplus income goes to the taxable account.
-      if (need + tax < 0) {
+      shortfall = picked.short;
+      // Surplus income, or an RMD larger than the need, goes to the taxable account.
+      const surplus = withdrawn - Math.max(0, need + tax) + Math.max(0, -(need + tax));
+      if (surplus > 0.005) {
         const taxable = accounts.find((x) => x.kind === 'taxable');
         if (taxable) {
-          taxable.balance += -(need + tax);
-          taxable.basis += -(need + tax);
+          taxable.balance += surplus;
+          taxable.basis += surplus;
         }
       }
-      need = 0;
       if (shortfall > 0.5 && depletedYear === null) depletedYear = year;
     }
 
@@ -340,6 +380,7 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
       balance: KINDS.reduce((s, k) => s + balances[k], 0),
       balances,
       shortfall,
+      rmd: rmdTotal,
       pensionSuspended,
     });
   }

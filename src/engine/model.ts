@@ -39,6 +39,7 @@ import { computeTax, type FilingStatus } from './tax';
 import { takeHome, type TakeHomeResult } from './takeHome';
 import {
   activePremiums,
+  coversSpouse,
   irmaa,
   defaultInsurance,
   medicarePremiums,
@@ -1227,6 +1228,8 @@ export interface SixtyFiveView extends TakeHomeResult {
   premiums: PremiumPhase;
   /** IRMAA band index (0 = none) from the pension alone. */
   irmaaBand: number;
+  /** Your spouse is 65 or older that year too, so they are on Medicare in this column. */
+  spouseOnMedicare: boolean;
 }
 
 export interface TakeHomeView extends TakeHomeResult {
@@ -1304,10 +1307,15 @@ export function takeHomeComparison(inputs: ScenarioInputs, pension: PensionResul
     const medicareYear = ruleValue<number>('insurance:medicare.year');
     const magiToday = realPension / deflator;
     const medicareFactor = deflator / Math.pow(1 + inflation, Math.max(0, medicareYear - inputs.today.year));
-    const raw = medicarePremiums(ins, inputs.filing, magiToday);
+    // A spouse on your City coverage who is 65 by then moves to Medicare too.
+    const spouseOnMedicare = inputs.filing === 'mfj' && coversSpouse(ins) && year65 - inputs.survivor.beneficiaryBirth.year >= 65;
+    const raw = medicarePremiums(ins, inputs.filing, magiToday, spouseOnMedicare);
     // Medicare lines are in 2027 dollars; City dental, vision and family lines are 2026.
     const premiums = phase(
-      raw.map((l) => ({ ...l, monthly: l.monthly * (['partB', 'partD', 'medigap', 'advantage'].includes(l.key) ? medicareFactor : deflator) })),
+      raw.map((l) => ({
+        ...l,
+        monthly: l.monthly * (['partB', 'partD', 'medigap', 'advantage', 'spousePartB', 'spousePartD', 'spouseMedigap', 'spouseAdvantage'].includes(l.key) ? medicareFactor : deflator),
+      })),
       1,
     );
     const pso65 = inputs.psoPremiumExclusion ? Math.min(psoCap / Math.pow(1 + inflation, yearsOn), psoEligibleMonthly(premiums.lines) * 12) : 0;
@@ -1320,7 +1328,7 @@ export function takeHomeComparison(inputs: ScenarioInputs, pension: PensionResul
       retired: { pension: realPension, healthPremiums: premiums.monthly * 12, psoExclusion: pso65, otherPremiums: voluntary.monthly * 12 },
     });
     const band = irmaa(inputs.filing, magiToday).band;
-    at65 = { ...r65, year: year65, premiums, irmaaBand: band };
+    at65 = { ...r65, year: year65, premiums, irmaaBand: band, spouseOnMedicare };
   }
 
   return {

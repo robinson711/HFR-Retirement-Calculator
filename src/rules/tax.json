@@ -185,6 +185,22 @@
       "source": "irs-tc410",
       "citation": "IRS Topic 410: the taxable part of pension payments is generally subject to federal withholding (Form W-4P); RSA memo: benefits are 'exempt from Alabama Income Tax'; Ala. Admin. Code 810-3-19-.04",
       "status": "verified"
+    },
+    "federal.rmdStartAge": {
+      "label": "Required minimum distributions (RMDs): age they start",
+      "value": { "born1951to1959": 73, "born1960orLater": 75 },
+      "unit": "age; RMDs come from traditional 457(b), TSP, 401(k) and traditional IRAs. Roth 457(b) and Roth IRAs have none while the owner is alive. The first one can wait until April 1 of the next year; the app takes it in the year you reach the age",
+      "source": "fr-2024-14543",
+      "citation": "IRC 401(a)(9)(C)(v) (SECURE 2.0 section 107); proposed Treas. Reg. 1.401(a)(9)-2(b)(2)(v): born in 1959, age 73; SECURE 2.0 section 325: no lifetime RMDs from designated Roth accounts",
+      "status": "verified"
+    },
+    "federal.rmdUniformTable": {
+      "label": "RMD Uniform Lifetime Table: distribution period by age",
+      "value": { "72": 27.4, "73": 26.5, "74": 25.5, "75": 24.6, "76": 23.7, "77": 22.9, "78": 22.0, "79": 21.1, "80": 20.2, "81": 19.4, "82": 18.5, "83": 17.7, "84": 16.8, "85": 16.0, "86": 15.2, "87": 14.4, "88": 13.7, "89": 12.9, "90": 12.2, "91": 11.5, "92": 10.8, "93": 10.1, "94": 9.5, "95": 8.9, "96": 8.4, "97": 7.8, "98": 7.3, "99": 6.8, "100": 6.4, "101": 6.0, "102": 5.6, "103": 5.2, "104": 4.9, "105": 4.6, "106": 4.3, "107": 4.1, "108": 3.9, "109": 3.7, "110": 3.5 },
+      "unit": "RMD = the account balance on December 31 of the year before / this number. A spouse more than 10 years younger who is the only beneficiary allows a smaller RMD (Joint Life table); the app uses this table for everyone",
+      "source": "fr-2020-24723",
+      "citation": "Treas. Reg. 1.401(a)(9)-9(c), Table 2 (Uniform Lifetime Table), for distribution years 2022 and later",
+      "status": "verified"
     }
   }
 }
