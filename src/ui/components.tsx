@@ -158,7 +158,7 @@ const fmtLimit = (n: number) => n.toLocaleString('en-US', { maximumFractionDigit
  * scenario only when it is a number within min and max. While the box is blank or out of range, the scenario keeps
  * the last good value, and the message says so. Optional fields count a blank as 0 and say that instead.
  */
-function useNumberDraft({ value, onChange, min, max, required, display, prefix = '', suffix = '' }: { value: number; onChange: (v: number) => void; min?: number; max?: number; required: boolean; display?: (v: number) => string; prefix?: string; suffix?: string }) {
+function useNumberDraft({ value, onChange, min, max, required, display, prefix = '', suffix = '', onClear, blankNote }: { value: number; onChange: (v: number) => void; min?: number; max?: number; required: boolean; display?: (v: number) => string; prefix?: string; suffix?: string; onClear?: () => void; blankNote?: string }) {
   const show = (v: number) => (Number.isFinite(v) ? (display ? display(v) : String(v)) : '');
   const [draft, setDraft] = useState(() => show(value));
   // A half-typed number ("20" on the way to "2008") is only called out of range once the user leaves the box.
@@ -175,9 +175,9 @@ function useNumberDraft({ value, onChange, min, max, required, display, prefix =
   let note: string | null = null;
   const last = show(value);
   const keeps = last !== '' ? ` Until then, estimates use the last value you entered (${prefix}${last}${suffix === '%' ? '%' : suffix ? ` ${suffix}` : ''}).` : '';
-  const blankIsZero = !required && (min === undefined || min <= 0);
+  const blankIsZero = !required && (onClear !== undefined || min === undefined || min <= 0);
   if (blank) {
-    if (blankIsZero) note = 'Left blank, this counts as 0.';
+    if (blankIsZero) note = blankNote === undefined ? 'Left blank, this counts as 0.' : blankNote || null;
     else error = `Required. Enter a number.${keeps}`;
   } else if (editing) {
     // Wait until the user leaves the box.
@@ -193,7 +193,8 @@ function useNumberDraft({ value, onChange, min, max, required, display, prefix =
     setEditing(true);
     const v = parseNumber(text);
     if (text.trim() === '') {
-      if (blankIsZero) onChange(0);
+      if (onClear) onClear();
+      else if (blankIsZero) onChange(0);
       return;
     }
     if (!Number.isFinite(v)) return;
@@ -228,6 +229,9 @@ export function NumberField({
   suffix,
   required = true,
   display,
+  placeholder,
+  onClear,
+  blankNote,
 }: {
   label: string;
   value: number;
@@ -241,8 +245,13 @@ export function NumberField({
   /** Required fields flag a blank box. Optional ones count a blank as 0. */
   required?: boolean;
   display?: (v: number) => string;
+  placeholder?: string;
+  /** Called instead of onChange(0) when the box is cleared: a blank box means "not entered". Pass NaN as value for that. */
+  onClear?: () => void;
+  /** What a blank optional box means, in place of "counts as 0". An empty string shows nothing. */
+  blankNote?: string;
 }) {
-  const d = useNumberDraft({ value, onChange, min, max, required, display, prefix, suffix });
+  const d = useNumberDraft({ value, onChange, min, max, required, display, prefix, suffix, onClear, blankNote });
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const msgId = d.error || d.note ? `${id}-msg` : undefined;
@@ -262,6 +271,7 @@ export function NumberField({
           inputMode={step % 1 === 0 && (min ?? 0) >= 0 ? 'numeric' : 'decimal'}
           autoComplete="off"
           value={d.draft}
+          placeholder={placeholder}
           aria-required={required || undefined}
           aria-invalid={d.error ? true : undefined}
           aria-describedby={describedBy}
@@ -308,7 +318,7 @@ export function PercentField(props: { label: string; value: number; onChange: (v
 }
 
 /** Money input. Optional by default: a blank box counts as $0. */
-export function MoneyField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number; required?: boolean }) {
+export function MoneyField(props: { label: string; value: number; onChange: (v: number) => void; hint?: ReactNode; step?: number; required?: boolean; placeholder?: string; onClear?: () => void; blankNote?: string }) {
   return <NumberField {...props} prefix="$" step={props.step ?? 100} min={0} required={props.required ?? false} />;
 }
 

@@ -16,7 +16,7 @@ import {
 import { deathBeforeRetirement } from './death';
 import { accumulatedContributions, averageFinalSalary, maximumMonthly, tierRules, type MaximumBenefit } from './pension';
 import { applyPlop, plopAmountForMonths, plopBreakEvenReturn, type PlopResult } from './plop';
-import { capEarnable, salaryPath, type Promotion, type SalarySchedule, type SalaryYear } from './salary';
+import { applyKnownPay, capEarnable, salaryPath, type KnownPay, type Promotion, type SalarySchedule, type SalaryYear } from './salary';
 import {
   eligibility,
   fiscalYearOf,
@@ -98,6 +98,9 @@ export interface ScenarioInputs {
     overtimeAnnual: number;
     overtimePensionable: boolean;
     promotions: Promotion[];
+    /** Pay the member knows for specific years, used only while `knownPayOn` is set. */
+    knownPayOn: boolean;
+    knownPay: KnownPay;
   };
   sickLeave: {
     balanceHours: number;
@@ -172,6 +175,8 @@ export function defaultInputs(today: YearMonth = { year: 2026, month: 11 }): Sce
       overtimeAnnual: 0,
       overtimePensionable: true,
       promotions: [],
+      knownPayOn: false,
+      knownPay: { overtime: {}, exact: {} },
     },
     leave: { annualHours: 300, holidayHours: 200, compHours: 0, defer: false, deferAmount: 0, specialCatchUp: false, underusedPriorYears: 0 },
     sickLeave: {
@@ -324,7 +329,8 @@ function salaryThrough(inputs: ScenarioInputs, lastFiscalYear: number): SalaryYe
       promoted: false,
     });
   }
-  return [...back, ...forward].filter((y) => y.fiscalYear <= lastFiscalYear);
+  const all = [...back, ...forward].filter((y) => y.fiscalYear <= lastFiscalYear);
+  return inputs.pay.knownPayOn ? applyKnownPay(all, inputs.pay.knownPay, inputs.pay.overtimePensionable, currentFY) : all;
 }
 
 export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth): PensionResult {

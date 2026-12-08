@@ -47,7 +47,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           ['Average final salary', `${dollars(p.maximum.afs)}: highest ${p.afsYears.length} of the last 10 fiscal years`],
           ['Benefit factor', pct(p.maximum.factor, 4)],
           ['Service credit', `${years(p.service.actualMonths)} actual + ${years(p.service.sickLeaveMonths)} sick leave + ${years(p.service.stressMonths)} stress credit`],
-          ['Pay', `Schedule COLA ${pct(inputs.pay.scheduleColaPct)} a year, one step a year, ${inputs.pay.fitnessIncentive ? 'fitness incentive 5%' : 'no fitness incentive'}, FY2027 schedule as published (it includes this year's 2% COLA)`],
+          ['Pay', `Schedule COLA ${pct(inputs.pay.scheduleColaPct)} a year, one step a year, ${inputs.pay.fitnessIncentive ? 'fitness incentive 5%' : 'no fitness incentive'}, FY2027 schedule as published (it includes this year's 2% COLA)${knownPayNote(inputs)}`],
           ['Survivor option', p.chosen.basis === 'letter' ? 'From your RSA estimate letter' : 'Rough estimate (enter your letter below for the exact figure)'],
         ]}
       />
@@ -68,7 +68,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
             dollars(y.base),
             dollars(y.incentive),
             dollars(y.overtime),
-            dollars(y.earnable),
+            y.exact ? `${dollars(y.earnable)} (exact)` : dollars(y.earnable),
             p.afsYears.some((x) => x.fiscalYear === y.fiscalYear) ? 'Yes' : '',
           ])}
         />
@@ -331,4 +331,14 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
       </Section>
     </div>
   );
+}
+
+/** Says which years use pay the member typed in, if any. */
+function knownPayNote(inputs: ScenarioInputs): string {
+  if (!inputs.pay.knownPayOn) return '';
+  const ot = Object.keys(inputs.pay.knownPay.overtime).length;
+  const ex = Object.keys(inputs.pay.knownPay.exact).length;
+  if (!ot && !ex) return '';
+  const parts = [ot ? `your overtime for ${ot} year${ot > 1 ? 's' : ''}` : '', ex ? `your exact pay for ${ex} year${ex > 1 ? 's' : ''}` : ''].filter(Boolean);
+  return `; uses ${parts.join(' and ')}`;
 }

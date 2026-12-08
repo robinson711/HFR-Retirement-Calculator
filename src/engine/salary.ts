@@ -63,6 +63,8 @@ export interface SalaryYear {
   /** Pay counted by RSA after the earnable-compensation cap. */
   earnable: number;
   promoted: boolean;
+  /** The member typed the exact pay RSA counted for this year; it replaces the calculation and is not capped again. */
+  exact?: boolean;
   /** Grade and step held just before a promotion this year. */
   promotedFrom?: { grade: string; step: number };
 }
@@ -145,7 +147,32 @@ export function salaryPath(schedule: SalarySchedule, inputs: PayInputs, endFisca
   return years;
 }
 
-/** Apply RSA's earnable-compensation cap (a multiple of base pay). */
+/** Apply RSA's earnable-compensation cap (a multiple of base pay). Exact figures the member typed are already RSA's count. */
 export function capEarnable(years: SalaryYear[], capMultiple: number): SalaryYear[] {
-  return years.map((y) => ({ ...y, earnable: Math.min(y.earnable, y.base * capMultiple) }));
+  return years.map((y) => (y.exact ? y : { ...y, earnable: Math.min(y.earnable, y.base * capMultiple) }));
+}
+
+/** Pay the member knows for specific fiscal years (keys are fiscal years). */
+export interface KnownPay {
+  /** Overtime in that year's dollars; replaces the flat overtime estimate for the year. */
+  overtime: Record<string, number>;
+  /** Exact earnable compensation RSA counted, for finished fiscal years only; replaces the whole calculation. */
+  exact: Record<string, number>;
+}
+
+/**
+ * Put known pay over the calculated path. Overtime for a year swaps out the estimate and still goes through the
+ * earnable cap. An exact figure for a finished year (before `currentFiscalYear`) is used as is.
+ */
+export function applyKnownPay(years: SalaryYear[], known: KnownPay, overtimePensionable: boolean, currentFiscalYear: number): SalaryYear[] {
+  return years.map((y) => {
+    const exact = known.exact[String(y.fiscalYear)];
+    if (y.fiscalYear < currentFiscalYear && exact !== undefined && exact > 0) {
+      return { ...y, gross: exact, earnable: exact, exact: true };
+    }
+    const ot = known.overtime[String(y.fiscalYear)];
+    if (ot === undefined || ot < 0) return y;
+    const gross = y.base + y.incentive + ot + y.longevity;
+    return { ...y, overtime: ot, gross, earnable: overtimePensionable ? gross : gross - ot };
+  });
 }
