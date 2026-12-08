@@ -137,6 +137,7 @@ h1, h2, h3, h4 { letter-spacing: -0.012em; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .mark { color: #2a0606; } }
 .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
 .brand p { margin: 2px 0 0; color: var(--header-muted); font-size: 0.9rem; }
+.brand .longevity-note strong { color: var(--header-text); }
 .headline { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .headline > div {
   display: flex; flex-direction: column; justify-content: center; min-width: 118px;
