@@ -152,7 +152,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
             [PLOP_PURCHASE, 'A large purchase (spend it)'],
           ]}
           onChange={(destination) => set((s) => ({ ...s, plop: { ...s.plop, destination } }))}
-          hint="Rolling it into a retirement plan defers tax. Anything else is paid to you and taxed as income that year (20% is withheld for federal tax)."
+          hint="Rolling it into your own traditional 457(b) or IRA defers tax. Anything else, including a Roth account or your spouse's account, is paid to you and taxed as income that year (20% is withheld for federal tax)."
         />
         {p.plop.lumpSum > 0 && plopDest.use === 'account' && (
           <ShowMath label="Is there a limit on how much I can roll over?">

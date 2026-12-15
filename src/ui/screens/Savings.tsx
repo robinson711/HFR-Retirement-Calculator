@@ -387,7 +387,7 @@ function SocialSecurityPerson({ who, person, detail, set }: { who: 'member' | 's
                   min={0}
                   max={50}
                   onChange={(v) => upd({ pastYears: Math.max(0, Math.round(v)) })}
-                  hint={you ? 'Include your fire department years so far and any earlier jobs.' : undefined}
+                  hint={you ? 'Count this year. Include your fire department years so far and any earlier jobs.' : undefined}
                 />
                 <MoneyField
                   label="Average yearly pay in those years (today's dollars)"
