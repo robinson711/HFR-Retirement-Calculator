@@ -58,3 +58,32 @@ describe('every tab', () => {
     }, 60000);
   }
 });
+
+describe('how-to-use guide', () => {
+  it('starts open, follows the tabs with Next and Back, and stores nothing', async () => {
+    window.localStorage.clear();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: /How to use this estimator/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Step 1: You and your pay' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Next: Pension/ }));
+    });
+    expect(screen.getByRole('tab', { name: 'Pension' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('heading', { name: 'Step 2: Pension' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Back: You and your pay/ }));
+    });
+    expect(screen.getByRole('tab', { name: 'You and your pay' }).getAttribute('aria-selected')).toBe('true');
+    // Picking a tab directly moves the guide to that step too.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Rules and sources' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Step 8: Rules and sources' })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Done: hide this guide/ }));
+    });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(window.localStorage.length).toBe(0);
+  }, 60000);
+});
