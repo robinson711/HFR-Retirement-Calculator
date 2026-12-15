@@ -300,6 +300,9 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           {sl.better === 'credit' ? 'Converting to service credit' : 'Taking the cash'} looks better here. The added pension repays the after-tax cash in about{' '}
           {Number.isFinite(sl.breakEvenMonths) ? `${Math.round(sl.breakEvenMonths / 12)} years` : 'never'}.
         </p>
+        {inputs.sickLeave.choice === 'cash' && (
+          <p className="hint">The cash is paid with your other leave, and you can put part of it in your 457(b) before tax. See Leave paid at retirement below.</p>
+        )}
         <p className="hint">
           The lifetime value is what the added pension for your life is worth at retirement, before federal tax, so it runs a little high next to the after-tax cash. It
           leaves out the extra survivor pension the credit adds under Options 2 and 3.

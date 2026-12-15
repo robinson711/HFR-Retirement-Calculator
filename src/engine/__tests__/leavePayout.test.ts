@@ -66,3 +66,32 @@ describe('leave deferral leaves enough cash for the tax', () => {
     expect(l.withDeferral.netCash).toBeGreaterThanOrEqual(-0.01);
   });
 });
+
+describe('sick leave cash in the retirement leave payout', () => {
+  it('adds the 50% sick cash to the payout and lets it be deferred with the other leave', () => {
+        const base = defaultInputs({ year: 2026, month: 11 });
+    const cash = { ...base, sickLeave: { ...base.sickLeave, choice: 'cash' as const }, leave: { ...base.leave, defer: true, deferAmount: 0 } };
+    const p = computePension(cash);
+    const l = computeLeave(cash, p);
+    const sick = l.payout.lines.find((x) => x.kind === 'sick')!;
+    expect(sick.amount).toBeCloseTo(p.sickLeave.cashGross, 6);
+    expect(l.payout.total).toBeCloseTo(l.payout.lines.reduce((a, x) => a + x.amount, 0), 6);
+    expect(l.sickShare).toBeGreaterThan(0);
+    // More can be deferred than the other leave alone, up to the year's room.
+    const otherOnly = l.payout.total - sick.amount;
+    expect(l.withDeferral.deferred).toBeGreaterThan(Math.min(otherOnly, l.room.room) - 1);
+    expect(l.withDeferral.deferred).toBeLessThanOrEqual(l.room.room + 0.01);
+    expect(l.withDeferral.incomeTax).toBeLessThan(l.without.incomeTax);
+    // The plan gets the cash split between sick and other leave, adding up to the cash in hand.
+    const plan = planInputs(cash, p);
+    const toToday = Math.pow(1 + cash.assumptions.inflation, -(p.retirementDate.year - cash.today.year));
+    expect(plan.sickLeaveCashAfterTax + (plan.leaveCashAfterTax ?? 0)).toBeCloseTo(l.chosen.netCash * toToday, 6);
+  });
+  it('leaves sick leave out when it goes to service credit', () => {
+        const base = defaultInputs({ year: 2026, month: 11 });
+    const credit = { ...base, sickLeave: { ...base.sickLeave, choice: 'credit' as const } };
+    const l = computeLeave(credit, computePension(credit));
+    expect(l.payout.lines.some((x) => x.kind === 'sick')).toBe(false);
+    expect(l.sickShare).toBe(0);
+  });
+});
