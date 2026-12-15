@@ -43,6 +43,7 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
               />
             </div>
             <Table
+              stackOnPhone
               caption={c.title}
               head={[
                 'Option',

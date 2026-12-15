@@ -291,6 +291,30 @@ tbody th.wrap { min-width: 18ch; }
   th, td { padding: 8px 10px; }
 }
 
+/* Phone layout for wide comparison tables: each row becomes a card of label/value lines. Wider screens and print keep the table. */
+@media screen and (max-width: 600px) {
+  .stack-on-phone { max-height: none; overflow: visible; }
+  .stack-on-phone table, .stack-on-phone tbody, .stack-on-phone tr, .stack-on-phone th, .stack-on-phone td { display: block; }
+  .stack-on-phone caption { display: block; white-space: normal; }
+  .stack-on-phone thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .stack-on-phone tbody tr { padding: 4px 0 8px; border-top: 1px solid var(--border); }
+  .stack-on-phone tbody tr:hover { background: inherit; }
+  .stack-on-phone tbody tr:nth-child(even):hover { background: var(--surface-2); }
+  .stack-on-phone tbody th, .stack-on-phone tbody th.wrap {
+    border-top: 0; text-align: left; white-space: normal; min-width: 0; max-width: none; padding: 8px 12px 4px; font-size: 0.95rem;
+  }
+  .stack-on-phone td, .stack-on-phone td.wrap {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 0; padding: 3px 12px;
+    text-align: right; white-space: normal; min-width: 0; max-width: none;
+  }
+  .stack-on-phone td::before { content: attr(data-label); flex: 1 0 auto; max-width: 60%; text-align: left; color: var(--muted); font-size: 0.84rem; }
+  .stack-on-phone td > * { flex: 0 1 auto; }
+  .stack-on-phone td:empty { display: none; }
+  /* Sentences go under their label at full width. */
+  .stack-on-phone td.wrap { display: block; text-align: left; line-height: 1.4; }
+  .stack-on-phone td.wrap::before { display: block; margin-bottom: 1px; }
+}
+
 /* Charts */
 .chart { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 18px 12px; box-shadow: var(--shadow); }
 .chart figcaption { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
