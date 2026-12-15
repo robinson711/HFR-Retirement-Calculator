@@ -5,6 +5,8 @@ import { k, monthly, pct, ym } from '../format';
 
 /** Differences are small next to the totals, so show them to the nearest $100. */
 const about = (v: number) => `$${(Math.round(Math.abs(v) / 100) * 100).toLocaleString()}`;
+/** Spending totals to the nearest $100, so they line up with the differences. */
+const tenths = (v: number) => `$${(Math.round(v / 100) / 10).toFixed(1)}k`;
 const signed = (v: number) => (Math.abs(v) < 50 ? 'about the same' : `${v > 0 ? '+' : '−'}${about(v)}/yr`);
 
 export function Compare({ inputs }: { inputs: ScenarioInputs }) {
@@ -19,7 +21,7 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
       </Note>
       <Note>
         Each comparison changes one thing and keeps everything else the same. Success rates use 300 market paths per option, so they can differ slightly from
-        the Plan screen.
+        the Plan screen. Median left at end is the middle of those market paths, so it won&apos;t match the Plan table, which uses average returns.
       </Note>
       {list.map((c) => {
         const ranked = [...c.variants].sort((a, b) => b.sustainable - a.sustainable);
@@ -36,9 +38,9 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
                 sub={
                   runnerUp
                     ? lead < 50
-                      ? `${k(best.sustainable)}/yr, about the same as ${runnerUp.label}`
-                      : `${k(best.sustainable)}/yr, about ${about(lead)} a year more than ${runnerUp.label}`
-                    : `${k(best.sustainable)}/yr`
+                      ? `${tenths(best.sustainable)}/yr, about the same as ${runnerUp.label}`
+                      : `${tenths(best.sustainable)}/yr, about ${about(lead)} a year more than ${runnerUp.label}`
+                    : `${tenths(best.sustainable)}/yr`
                 }
               />
             </div>
@@ -48,7 +50,7 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
               head={[
                 'Option',
                 'Retire',
-                'Monthly pension',
+                'Monthly pension (dollars of the year you retire)',
                 ...(c.title === plopTitle ? ['Lump sum', 'Where it goes'] : ['Note']),
                 'Sustainable spending',
                 `Difference vs. ${base.label}`,
@@ -62,7 +64,7 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
                 ...(c.title === plopTitle
                   ? [v.lumpSum > 0 ? k(v.lumpSum) : '—', v.lumpSum > 0 ? (v.note ?? '') : 'Full monthly pension, no lump sum']
                   : [v.note ?? '']),
-                `${k(v.sustainable)}/yr`,
+                `${tenths(v.sustainable)}/yr`,
                 v === base ? '—' : signed(v.sustainable - base.sustainable),
                 pct(v.successRate, 0),
                 k(v.medianEnding),

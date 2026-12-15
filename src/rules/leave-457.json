@@ -37,18 +37,18 @@
     "compTime.maxHours.fortyHour": {
       "label": "Most compensatory time a non-exempt 40-hour employee can hold",
       "value": 240,
-      "unit": "hours; the app assumes the balance is paid at separation at the regular hourly rate (confirm with Human Resources)",
+      "unit": "hours; the balance is paid at retirement at the regular hourly rate (confirmed by the user 2026-12-15)",
       "source": "huntsville-personnel-manual",
-      "citation": "Personnel Manual 8.12(A)",
-      "status": "estimate"
+      "citation": "Personnel Manual 8.12(A); payout at retirement confirmed by a Huntsville Fire and Rescue member",
+      "status": "user-confirmed"
     },
     "compTime.maxHours.fireSuppression": {
       "label": "Most compensatory time non-exempt fire suppression can hold",
       "value": 336,
-      "unit": "hours; the app assumes the balance is paid at separation at the regular hourly rate (confirm with Human Resources)",
+      "unit": "hours; the balance is paid at retirement at the regular hourly rate (confirmed by the user 2026-12-15)",
       "source": "huntsville-personnel-manual",
-      "citation": "Personnel Manual 8.12(A)",
-      "status": "estimate"
+      "citation": "Personnel Manual 8.12(A); payout at retirement confirmed by a Huntsville Fire and Rescue member",
+      "status": "user-confirmed"
     },
     "leave.payoutRate": {
       "label": "Payout rate for annual, holiday and compensatory leave",

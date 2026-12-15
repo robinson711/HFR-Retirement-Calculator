@@ -129,6 +129,8 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
       </div>
       <p className="takehome-stops">
         About <strong>{monthly(stopped / 12)}</strong> a month that comes out of your check now stops when you retire.
+        {' '}Counting federal tax and insurance too, everything taken out falls from about {monthly((t.workingGross - t.workingNet) / 12)} to{' '}
+        {monthly((t.retiredGross - t.retiredNet) / 12)} a month.
         {insuranceJump >= 0.5 && (
           <>
             {' '}
@@ -157,7 +159,7 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
       <h3>Your insurance</h3>
       <p>
         Pick the coverage on your pay stub. Premiums come from the City&apos;s 2026 rate sheets for active employees and retirees. Retiree medical is the same
-        BCBS plan, but you pay the whole premium.
+        BCBS plan, but you pay the whole premium. Amounts in the hints below are 2026 rates; the tables grow them to {t.retirementYear} dollars.
       </p>
       <div className="row wrap">
         <SelectField
@@ -174,14 +176,14 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
         <>
           <div className="row wrap">
             <SelectField label="Medical plan" value={ins.medical} options={MEDICAL} onChange={(medical) => setIns({ medical })} />
-            {ins.medical !== 'none' && <SelectField label="Who is covered" value={ins.tier} options={TIERS} onChange={(tier) => setIns({ tier })} hint="MED B/TAX on your stub: $117.80 = PPO, you + spouse." />}
+            {ins.medical !== 'none' && <SelectField label="Who is covered" value={ins.tier} options={TIERS} onChange={(tier) => setIns({ tier })} hint="MED B/TAX on your stub: $117.80 every two weeks in 2026 = PPO, you + spouse." />}
             <SelectField label="Dental" value={ins.dental} options={SMALL} onChange={(dental) => setIns({ dental })} />
             <SelectField label="Vision" value={ins.vision} options={SMALL} onChange={(vision) => setIns({ vision })} />
           </div>
           {ins.medical !== 'none' && (
             <div className="row wrap">
               <Toggle label="Wellness rate" checked={ins.wellness} onChange={(wellness) => setIns({ wellness })} hint="Earned each year through the Wellness Program, as a retiree too. Without it: $25 a month more as a retiree." />
-              <Toggle label="Tobacco surcharge" checked={ins.tobacco} onChange={(tobacco) => setIns({ tobacco })} hint="Certify non-tobacco use every year to avoid it. As a retiree it adds $50 a month." />
+              <Toggle label="Tobacco surcharge" checked={ins.tobacco} onChange={(tobacco) => setIns({ tobacco })} hint="Certify non-tobacco use every year to avoid it. As a retiree it adds $50 a month (2026 rate)." />
             </div>
           )}
           <div className="row wrap">
@@ -189,7 +191,7 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
               label="Keep the $20,000 City life policy"
               checked={ins.keepLife}
               onChange={(keepLife) => setIns({ keepLife })}
-              hint="Free while working. As a retiree it costs $8.80 a month and ends the first of the month you turn 65."
+              hint="Free while working. As a retiree it costs $8.80 a month (2026 rate) and ends the first of the month you turn 65."
             />
           </div>
           <div className="row wrap">

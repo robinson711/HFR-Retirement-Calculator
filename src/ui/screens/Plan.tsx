@@ -37,11 +37,19 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
           tone={success >= 0.85 ? 'good' : success >= 0.7 ? 'warn' : 'bad'}
           sub={`${mc.paths.toLocaleString()} market paths, spending ${k(spendingNeed)} a year to age ${a.longevityAge}`}
         />
-        <KeyNumber label="Most you can spend" value={`${k(sustainable)}/yr`} sub="Flat core spending in today's dollars that lasts to your plan age, with average returns" />
-        <KeyNumber label="Savings at retirement" value={k(projection.rows.find((r) => r.retired)?.balance ?? 0)} sub="Today's dollars, average returns" />
+        <KeyNumber
+          label="Most you can spend"
+          value={`${k(sustainable)}/yr`}
+          sub="Flat core spending in today's dollars that lasts to your plan age, with average returns. Health costs and the mortgage come on top."
+        />
+        <KeyNumber
+          label="Savings after your first year retired"
+          value={k(projection.rows.find((r) => r.retired)?.balance ?? 0)}
+          sub={`End of ${projection.rows.find((r) => r.retired)?.year ?? ''}, today's dollars, average returns`}
+        />
       </div>
       {suspended && <Note kind="warn">Your second job is full-time with an RSA employer, so your pension is suspended while you work there.</Note>}
-      {!projection.success && <Note kind="warn">With average returns, savings run out in {projection.depletedYear}.</Note>}
+      {!projection.success && <Note kind="warn">With average returns, savings run out in {projection.depletedYear}. The table under Show the math shows whether later income, such as Social Security, rebuilds them.</Note>}
       <Assumptions
         items={[
           ['Returns', `Stocks ${pct(a.returns.stocks.mean)} (volatility ${pct(a.returns.stocks.volatility)}), bonds ${pct(a.returns.bonds.mean)}, cash ${pct(a.returns.cash.mean)}`],
@@ -66,7 +74,7 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
         </p>
         <Table
           caption="Year-by-year cash flow (today's dollars)"
-          head={['Year', 'Age', 'Pension', 'Job', 'Social Security', 'Withdrawals', 'Of which RMD', 'Taxes', 'Spending', 'Balance']}
+          head={['Year', 'Age', 'Pension', 'Job', 'Social Security', 'Withdrawals', 'Of which RMD', 'Taxes', 'Spending wanted', 'Balance']}
           rows={projection.rows.map((r) => [
             String(r.year),
             String(r.memberAge),
@@ -80,6 +88,11 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
             k(r.balance),
           ])}
         />
+        <p className="hint">
+          Spending wanted is core spending plus health costs and the mortgage. In years savings can&apos;t cover it, less is actually spent. Before you retire,
+          taxes and spending show $0 because the table tracks only savings while you work. Of which RMD shows a dash when no minimum is due: before RMD age,
+          or when no pre-tax savings are left.
+        </p>
       </ShowMath>
     </div>
   );
