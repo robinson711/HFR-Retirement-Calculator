@@ -23,18 +23,25 @@ export function LeavePayout({ inputs, pension, set, onEditSchedule }: { inputs: 
   const usingSpecial = r.catchUpKind === 'special';
   return (
     <Section
-      title="Other leave paid at retirement"
+      title="Leave paid at retirement"
       who="you"
-      notApplicable={inputs.leave.annualHours + inputs.leave.holidayHours + inputs.leave.compHours === 0 ? 'No annual, holiday or comp time to be paid out.' : undefined}
+      notApplicable={l.payout.total <= 0 ? 'No annual, holiday, comp time or sick leave cash to be paid out.' : undefined}
     >
       <p className="lead">
         Annual, holiday and compensatory leave are paid at 100% of your hourly rate when you leave, up to each cap. Enter the balances you expect to have on
-        your last day.
+        your last day.{' '}
+        {l.sickShare > 0
+          ? 'Because you chose cash for your sick leave, its 50% payout is on the same check and is included below.'
+          : 'Sick leave is not included, because you chose service credit for it.'}
       </p>
       <SettingLine label="Work schedule" value={schedule.label} onEdit={onEditSchedule} where="the You and your pay tab" />
       <p className="hint">
         Your hourly rate is final base pay ÷ {schedule.hoursPerYear.toLocaleString()} hours. Paid up to{' '}
-        {l.payout.lines.map((x) => `${x.capHours} hours of ${x.label.toLowerCase()}`).join(', ')} (Personnel Manual 10.6, 8.13 and 8.12(A)).
+        {l.payout.lines
+          .filter((x) => x.kind !== 'sick')
+          .map((x) => `${x.capHours} hours of ${x.label.toLowerCase()}`)
+          .join(', ')}{' '}
+        (Personnel Manual 10.6, 8.13 and 8.12(A)). Sick leave is paid at 50% of every hour (10.7(H)).
       </p>
       <div className="row wrap">
         <NumberField label="Annual leave" value={inputs.leave.annualHours} min={0} required={false} suffix="hours" onChange={(v) => upd({ annualHours: Math.max(0, v) })} />
@@ -45,7 +52,7 @@ export function LeavePayout({ inputs, pension, set, onEditSchedule }: { inputs: 
         caption={`Payout in ${year} at ${dollars(l.hourlyRate)} an hour (final base pay ÷ ${schedule.hoursPerYear.toLocaleString()} hours)`}
         head={['Leave', 'Your hours', 'Paid up to', 'Paid hours', 'Payout']}
         rows={[
-          ...l.payout.lines.map((x) => [x.label, String(Math.round(x.hours)), `${x.capHours} h`, String(Math.round(x.paidHours)), dollars(x.amount)]),
+          ...l.payout.lines.map((x) => [x.label, String(Math.round(x.hours)), x.kind === 'sick' ? 'Half of all hours' : `${x.capHours} h`, String(Math.round(x.paidHours)), dollars(x.amount)]),
           ['Total', '', '', '', dollars(l.payout.total)],
         ]}
       />

@@ -540,8 +540,9 @@ export function planInputs(inputs: ScenarioInputs, pension: PensionResult, overr
   // Today's dollars are the dollars of the current year (the year before the plan's first row).
   const toToday = Math.pow(1 + inputs.assumptions.inflation, -(d.year - inputs.today.year));
   // Sick leave cash, after tax, in today's dollars.
-  const sickCash = inputs.sickLeave.choice === 'cash' ? pension.sickLeave.cashAfterTax * toToday : 0;
+  // Sick leave cash is paid and taxed with the other leave (computeLeave); split its cash in hand out for Compare.
   const leave = computeLeave(inputs, pension);
+  const sickCash = leave.chosen.netCash * leave.sickShare * toToday;
   const plop = plopToDestination(inputs, pension, leave);
   return {
     startYear,
@@ -556,7 +557,7 @@ export function planInputs(inputs: ScenarioInputs, pension: PensionResult, overr
     plopLumpSum: plop.leftover * toToday,
     plopDestination: plop.account?.id ?? null,
     sickLeaveCashAfterTax: sickCash,
-    leaveCashAfterTax: leave.chosen.netCash * toToday,
+    leaveCashAfterTax: leave.chosen.netCash * (1 - leave.sickShare) * toToday,
     leaveDeferral: leave.chosen.deferred * toToday,
     secondJob: inputs.secondJob.enabled ? { ...inputs.secondJob } : null,
     psoPremiumExclusion: inputs.psoPremiumExclusion,
@@ -595,6 +596,8 @@ export interface LeaveResult {
   otherPension: number;
   /** Most that can go into the 457(b) this year while leaving enough cash for the taxes withheld. */
   maxDeferrable: number;
+  /** Share of the payout that is sick leave cash (0 when sick leave goes to service credit). */
+  sickShare: number;
   without: LeaveScenario;
   withDeferral: LeaveScenario;
   chosen: LeaveScenario;
@@ -611,7 +614,16 @@ export function computeLeave(inputs: ScenarioInputs, pension: PensionResult): Le
   const schedule = WORK_SCHEDULES[inputs.sickLeave.workSchedule];
   const last = pension.salary[pension.salary.length - 1];
   const hourlyRate = (last?.base ?? 0) / schedule.hoursPerYear;
-  const payout = leavePayout(inputs.sickLeave.workSchedule, hourlyRate, inputs.leave);
+  const other = leavePayout(inputs.sickLeave.workSchedule, hourlyRate, inputs.leave);
+  // Sick leave taken as cash (50%, Personnel Manual 10.7(H)) is paid with the other leave on the last check, so it is
+  // taxed with it and can be deferred into the 457(b) under the same limit (26 CFR 1.415(c)-2(e)(3); City
+  // "Retire On Your Terms" course, 2024: "To Defer or Not to Defer?").
+  const sickGross = inputs.sickLeave.choice === 'cash' ? pension.sickLeave.cashGross : 0;
+  const sickLine =
+    sickGross > 0
+      ? [{ kind: 'sick' as const, label: 'Sick leave', hours: pension.sickLeave.hours, paidHours: pension.sickLeave.hours * inputs.sickLeave.cashPct, capHours: Infinity, amount: sickGross }]
+      : [];
+  const payout = { lines: [...other.lines, ...sickLine], total: other.total + sickGross };
   const monthsWorked = d.month - 1;
   const nominal = Math.pow(1 + inputs.assumptions.inflation, Math.max(0, d.year - inputs.today.year));
   const yearly457 = inputs.accounts
@@ -666,6 +678,7 @@ export function computeLeave(inputs: ScenarioInputs, pension: PensionResult): Le
     otherWages,
     otherPension,
     maxDeferrable,
+    sickShare: payout.total > 0 ? sickGross / payout.total : 0,
     without,
     withDeferral,
     chosen: inputs.leave.defer ? withDeferral : without,

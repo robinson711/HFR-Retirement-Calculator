@@ -15,7 +15,7 @@ export interface LeaveBalances {
 }
 
 export interface PayoutLine {
-  kind: 'annual' | 'holiday' | 'comp';
+  kind: 'annual' | 'holiday' | 'comp' | 'sick';
   label: string;
   hours: number;
   paidHours: number;
