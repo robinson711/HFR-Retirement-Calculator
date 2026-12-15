@@ -166,7 +166,17 @@ export interface OptionAmount {
   survivorMonthly: number;
   /** 'letter' = entered from an RSA estimate letter; 'estimate' = rough model. */
   basis: 'letter' | 'estimate';
+  /** True for an estimate the rough model can't support with these inputs (see ESTIMATE_MIN_FACTOR). */
+  unreliable: boolean;
 }
+
+/**
+ * RSA's real reductions in the calibration letter are 0.5% to 2.6% of Maximum. An estimate below half of
+ * Maximum is far outside anything one letter can calibrate (it comes from inputs such as a very large RSA
+ * balance for the benefit, or a very late retirement age), so the app flags it instead of presenting it as a
+ * plain estimate.
+ */
+export const ESTIMATE_MIN_FACTOR = 0.5;
 
 export interface OptionInputs {
   maximumMonthly: number;
@@ -196,6 +206,7 @@ export function optionAmounts(inputs: OptionInputs): OptionAmount[] {
         retireeMonthly,
         survivorMonthly: retireeMonthly * SURVIVOR_SHARE[option],
         basis: option === 'maximum' || letter !== undefined ? 'letter' : 'estimate',
+        unreliable: option !== 'maximum' && letter === undefined && factor < ESTIMATE_MIN_FACTOR,
       } as OptionAmount,
     ];
   });

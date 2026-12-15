@@ -15,7 +15,7 @@ import {
 } from './cashflow';
 import { deathBeforeRetirement } from './death';
 import { accumulatedContributions, averageFinalSalary, maximumMonthly, tierRules, type MaximumBenefit } from './pension';
-import { applyPlop, plopAmountForMonths, plopBreakEvenReturn, type PlopResult } from './plop';
+import { applyPlop, plopAmountForMonths, plopBreakEvenReturn, plopLimits, type PlopResult } from './plop';
 import { applyKnownPay, basePay, capEarnable, FITNESS_INCENTIVE_PCT, salaryPath, scheduleScale, type KnownPay, type Promotion, type SalarySchedule, type SalaryYear } from './salary';
 import {
   eligibility,
@@ -398,7 +398,8 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
 
   // PLOP is a share of the Maximum; its reduction is taken from the chosen option's benefit.
   const lump = plopAmountForMonths(maximum.monthly, inputs.plop.months);
-  const plop = applyPlop(chosen.retireeMonthly, lump, age, inputs.plop.per1000Override ?? undefined);
+  // The reduction can't exceed the benefit it comes from, so applyPlop limits the lump sum when needed.
+  const plop = applyPlop(chosen.retireeMonthly, lump, age, inputs.plop.per1000Override ?? undefined, lump > 0 ? plopLimits(maximum.monthly).min : 0);
   const finalMonthly = plop.reducedMonthly;
   const share = chosen.retireeMonthly > 0 ? chosen.survivorMonthly / chosen.retireeMonthly : 0;
   const survivorMonthly = finalMonthly * share;
