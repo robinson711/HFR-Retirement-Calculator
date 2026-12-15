@@ -258,11 +258,11 @@
     },
     "reemployment.earningsLimit": {
       "label": "Retiree earnings limit with an RSA participating employer",
-      "value": 31000,
-      "unit": "$ per calendar year (2019 figure, CPI-indexed; check the RSA website for the current year)",
-      "source": "ers-t2-handbook-2019",
-      "citation": "Postretirement Employment, p.22",
-      "status": "estimate"
+      "value": 40000,
+      "unit": "$ per calendar year (2026 limit; RSA sets it each year)",
+      "source": "ers-postretirement-2026",
+      "citation": "ERS Postretirement Employment Restrictions 2026: \"The Retiree's compensation during the 2026 calendar year cannot exceed $40,000.00.\" Confirmed by the user 2026-12-15.",
+      "status": "user-confirmed"
     },
     "cola.retiree": {
       "label": "Retiree COLA",
