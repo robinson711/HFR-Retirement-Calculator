@@ -450,9 +450,10 @@ export function Table({
         <caption>{caption}</caption>
         <thead role={role('rowgroup')}>
           <tr role={role('row')}>
-            {head.map((h) => (
-              <th key={h} scope="col" role={role('columnheader')}>
-                {h}
+            {head.map((h, i) => (
+              <th key={`${i}-${h}`} scope="col" role={role('columnheader')}>
+                {/* An empty corner cell still needs a name for screen readers. */}
+                {h === '' ? <span className="visually-hidden">Item</span> : h}
               </th>
             ))}
           </tr>

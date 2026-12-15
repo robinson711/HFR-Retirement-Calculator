@@ -243,6 +243,8 @@ fieldset.account, fieldset.promotion, fieldset.known-pay {
 }
 fieldset.account legend, fieldset.promotion legend, fieldset.known-pay legend { font-weight: 700; font-size: 0.95rem; padding: 0 6px; }
 fieldset.account h4 { margin: 8px 0 8px; font-size: 0.75rem; }
+/* Sub-headings inside an account card are h3 for heading order but look like the small h4 style. */
+fieldset.account h3 { margin: 8px 0 8px; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .promotion-result { margin: 0 0 8px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .total-line { margin: 4px 0 14px; padding: 10px 12px; background: var(--accent-soft); border-radius: var(--radius-sm); }
 

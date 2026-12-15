@@ -40,3 +40,16 @@ describe('survivor options', () => {
     expect(le).toBeLessThan(22);
   });
 });
+
+describe('unreliable estimates', () => {
+  it('flags an estimate below half of Maximum but never a letter figure', () => {
+    // A savings balance far larger than the benefit can support drives the Option 1 estimate toward $0.
+    const est = optionAmounts({ maximumMonthly: 2000, retireeAge: 75, beneficiaryAge: 75, annuitySavings: 900000 });
+    const o1 = est.find((o) => o.option === 'option1')!;
+    expect(o1.retireeMonthly / 2000).toBeLessThan(0.5);
+    expect(o1.unreliable).toBe(true);
+    const withLetter = optionAmounts({ maximumMonthly: 2000, retireeAge: 75, beneficiaryAge: 75, annuitySavings: 900000, letterFactors: { option1: 0.4 } });
+    expect(withLetter.find((o) => o.option === 'option1')!.unreliable).toBe(false);
+    expect(withLetter.find((o) => o.option === 'maximum')!.unreliable).toBe(false);
+  });
+});
