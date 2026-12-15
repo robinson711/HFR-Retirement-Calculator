@@ -35,12 +35,32 @@ export interface PlopResult {
   monthlyReduction: number;
   reducedMonthly: number;
   per1000: number;
+  /** The lump sum asked for, before any limit below. */
+  requestedLumpSum: number;
+  /** True when the benefit could not cover the requested lump sum, so a smaller one (or none) is used. */
+  limited: boolean;
 }
 
-export function applyPlop(maximumMonthly: number, lumpSum: number, ageYears: number, per1000Override?: number): PlopResult {
+/**
+ * Applies a PLOP to the benefit it is paid from (the chosen survivor option's monthly amount).
+ * A PLOP can never take the monthly benefit below $0: the lump sum is cut to the largest $1,000 amount the
+ * benefit can cover. If that falls below RSA's minimum (`minimumLumpSum`), no PLOP is possible.
+ */
+export function applyPlop(benefitMonthly: number, lumpSum: number, ageYears: number, per1000Override?: number, minimumLumpSum = 0): PlopResult {
   const per1000 = per1000Override ?? plopReductionPer1000(ageYears);
-  const monthlyReduction = (lumpSum / 1000) * per1000;
-  return { lumpSum, monthlyReduction, reducedMonthly: maximumMonthly - monthlyReduction, per1000 };
+  const benefit = Math.max(0, benefitMonthly);
+  const coverable = per1000 > 0 ? Math.floor(benefit / per1000) * 1000 : lumpSum;
+  let allowed = Math.min(lumpSum, coverable);
+  if (allowed > 0 && allowed < minimumLumpSum) allowed = 0;
+  const monthlyReduction = (allowed / 1000) * per1000;
+  return {
+    lumpSum: allowed,
+    monthlyReduction,
+    reducedMonthly: Math.max(0, benefit - monthlyReduction),
+    per1000,
+    requestedLumpSum: lumpSum,
+    limited: allowed < lumpSum,
+  };
 }
 
 /**

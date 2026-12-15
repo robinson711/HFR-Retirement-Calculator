@@ -42,6 +42,19 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <KeyNumber label="Maximum benefit" value={monthly(p.maximum.monthly)} sub="Before any survivor option or PLOP" />
       </div>
       {!p.eligibility.eligible && <Note kind="warn">Not eligible to retire on this date: {p.eligibility.reason}.</Note>}
+      {p.chosen.unreliable && (
+        <Note kind="warn">
+          The {OPTION_LABELS[p.chosen.option]} estimate is outside what the rough model can handle with these inputs (for example, a very large RSA balance
+          for this benefit, or a late retirement age). Enter the figures from your RSA estimate letter below for a real amount.
+        </Note>
+      )}
+      {p.plop.limited && (
+        <Note kind="warn">
+          {p.plop.lumpSum > 0
+            ? `Your ${cents(p.chosen.retireeMonthly)} monthly benefit can only cover a PLOP of ${dollars(p.plop.lumpSum)}, so the app uses that instead of ${dollars(p.plop.requestedLumpSum)}. A PLOP can't take the pension below $0. Check the figures with RSA.`
+            : `Your ${cents(p.chosen.retireeMonthly)} monthly benefit can't cover the smallest PLOP RSA allows, so the app leaves the PLOP out. A PLOP can't take the pension below $0. Check the figures with RSA.`}
+        </Note>
+      )}
       <Assumptions
         items={[
           ['Average final salary', `${dollars(p.maximum.afs)}: highest ${p.afsYears.length} of the last 10 fiscal years`],
@@ -94,7 +107,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <Table
           caption="Monthly benefit by option"
           head={['Option', 'You receive', 'Survivor receives', 'Basis']}
-          rows={p.options.map((o) => [OPTION_LABELS[o.option], monthly(o.retireeMonthly), o.survivorMonthly > 0 ? monthly(o.survivorMonthly) : 'None', o.option === 'maximum' ? 'RSA formula' : o.basis === 'letter' ? 'Your letter' : 'Estimate'])}
+          rows={p.options.map((o) => [OPTION_LABELS[o.option], monthly(o.retireeMonthly), o.survivorMonthly > 0 ? monthly(o.survivorMonthly) : 'None', o.option === 'maximum' ? 'RSA formula' : o.basis === 'letter' ? 'Your letter' : o.unreliable ? 'Estimate (unreliable)' : 'Estimate'])}
         />
         <details className="letter-panel">
           <summary>
