@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent } from 
 import { computeScenario } from '../engine/model';
 import { OPTION_LABELS } from '../engine/survivor';
 import { Disclaimer } from './Disclaimer';
+import { Guide } from './Guide';
 import { openSectionContaining } from './components';
 import { k, monthly, pct, ym } from './format';
 import { Compare } from './screens/Compare';
@@ -125,6 +126,18 @@ export function App() {
       </div>
 
       <div className="app">
+        <Guide
+          tab={tab}
+          startOpen={!save}
+          onGo={(id) => {
+            setTab(id);
+            // Show the new tab from its top, with the guide's next step in view.
+            setTimeout(() => {
+              document.querySelector('.guide')?.scrollIntoView?.({ block: 'start' });
+              tabRefs.current[id]?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+            }, 0);
+          }}
+        />
         {/* role="tabpanel" isn't allowed on <main>, so the panel is a div inside it. */}
         <main className={stale ? 'stale' : ''}>
           <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1}>
