@@ -309,7 +309,7 @@ function DeferredComp({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) 
         <WhoBadge who="you" />
         457(b) deferred compensation
       </legend>
-      <h4>Traditional (pre-tax)</h4>
+      <h3>Traditional (pre-tax)</h3>
       <Toggle label="I don't have a traditional 457(b)" checked={!hasTrad} onChange={(off) => setKind('457b', 'notHeld', off)} />
       {hasTrad && (
         <div className="row wrap">
@@ -317,7 +317,7 @@ function DeferredComp({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) 
           <MoneyField label="Traditional yearly contribution" value={trad?.contribution ?? 0} onChange={(v) => setKind('457b', 'contribution', v)} />
         </div>
       )}
-      <h4>Roth (after-tax)</h4>
+      <h3>Roth (after-tax)</h3>
       <Toggle label="I don't have a Roth 457(b)" checked={!hasRoth} onChange={(off) => setKind('roth457', 'notHeld', off)} />
       {hasRoth && (
         <div className="row wrap">

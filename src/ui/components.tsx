@@ -434,9 +434,10 @@ export function Table({ caption, head, rows }: { caption: string; head: string[]
         <caption>{caption}</caption>
         <thead>
           <tr>
-            {head.map((h) => (
-              <th key={h} scope="col">
-                {h}
+            {head.map((h, i) => (
+              <th key={`${i}-${h}`} scope="col">
+                {/* An empty corner cell still needs a name for screen readers. */}
+                {h === '' ? <span className="visually-hidden">Item</span> : h}
               </th>
             ))}
           </tr>
