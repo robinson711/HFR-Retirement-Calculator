@@ -43,7 +43,7 @@ export function Compare({ inputs }: { inputs: ScenarioInputs }) {
               />
             </div>
             <Table
-              caption={c.title}
+              caption={`${c.title}: results by option`}
               head={[
                 'Option',
                 'Retire',

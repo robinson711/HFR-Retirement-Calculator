@@ -123,34 +123,37 @@ export function App() {
       </div>
 
       <div className="app">
-        <main id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className={stale ? 'stale' : ''} tabIndex={-1}>
-          {tab === 'you' && <You inputs={inputs} set={set} />}
-          {tab === 'pension' && (
-            <Pension
-              inputs={inputs}
-              result={result}
-              set={set}
-              onEditSchedule={() => {
-                setTab('you');
-                // Wait for the You tab to render, then take the user to the setting.
-                setTimeout(() => {
-                  // Open its section first in case the user collapsed it.
-                  openSectionContaining(document.getElementById('work-schedule'));
+        {/* role="tabpanel" isn't allowed on <main>, so the panel is a div inside it. */}
+        <main className={stale ? 'stale' : ''}>
+          <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1}>
+            {tab === 'you' && <You inputs={inputs} set={set} />}
+            {tab === 'pension' && (
+              <Pension
+                inputs={inputs}
+                result={result}
+                set={set}
+                onEditSchedule={() => {
+                  setTab('you');
+                  // Wait for the You tab to render, then take the user to the setting.
                   setTimeout(() => {
-                    const el = document.getElementById('work-schedule');
-                    el?.scrollIntoView({ block: 'center' });
-                    el?.focus();
+                    // Open its section first in case the user collapsed it.
+                    openSectionContaining(document.getElementById('work-schedule'));
+                    setTimeout(() => {
+                      const el = document.getElementById('work-schedule');
+                      el?.scrollIntoView({ block: 'center' });
+                      el?.focus();
+                    }, 0);
                   }, 0);
-                }, 0);
-              }}
-            />
-          )}
-          {tab === 'savings' && <Savings inputs={inputs} result={result} set={set} onPreset={(preset) => dispatch({ type: 'preset', preset })} />}
-          {tab === 'plan' && <Plan inputs={deferred} result={result} />}
-          {tab === 'compare' && <Compare inputs={deferred} />}
-          {tab === 'survivors' && <Survivors inputs={deferred} result={result} />}
-          {tab === 'summary' && <Summary inputs={deferred} result={result} />}
-          {tab === 'rules' && <Rules />}
+                }}
+              />
+            )}
+            {tab === 'savings' && <Savings inputs={inputs} result={result} set={set} onPreset={(preset) => dispatch({ type: 'preset', preset })} />}
+            {tab === 'plan' && <Plan inputs={deferred} result={result} />}
+            {tab === 'compare' && <Compare inputs={deferred} />}
+            {tab === 'survivors' && <Survivors inputs={deferred} result={result} />}
+            {tab === 'summary' && <Summary inputs={deferred} result={result} />}
+            {tab === 'rules' && <Rules />}
+          </div>
         </main>
 
         <footer className="foot">
