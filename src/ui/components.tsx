@@ -427,31 +427,47 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
 /** Long sentences wrap so tables fit on desktop; numbers and short labels stay on one line. */
 const isProse = (c: ReactNode) => typeof c === 'string' && c.length > 24 && /\s/.test(c);
 
-export function Table({ caption, head, rows }: { caption: string; head: string[]; rows: Array<Array<ReactNode>> }) {
+/**
+ * A data table. With `stackOnPhone`, each row turns into a labelled card on narrow screens (600 px and below)
+ * instead of scrolling sideways; wider screens show the normal table. Explicit ARIA roles keep the table
+ * semantics for screen readers when the stacked layout changes the CSS display of the cells.
+ */
+export function Table({
+  caption,
+  head,
+  rows,
+  stackOnPhone = false,
+}: {
+  caption: string;
+  head: string[];
+  rows: Array<Array<ReactNode>>;
+  stackOnPhone?: boolean;
+}) {
+  const role = (r: string) => (stackOnPhone ? r : undefined);
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label={caption}>
-      <table>
+    <div className={stackOnPhone ? 'table-wrap stack-on-phone' : 'table-wrap'} tabIndex={0} role="region" aria-label={caption}>
+      <table role={role('table')}>
         <caption>{caption}</caption>
-        <thead>
-          <tr>
+        <thead role={role('rowgroup')}>
+          <tr role={role('row')}>
             {head.map((h, i) => (
-              <th key={`${i}-${h}`} scope="col">
+              <th key={`${i}-${h}`} scope="col" role={role('columnheader')}>
                 {/* An empty corner cell still needs a name for screen readers. */}
                 {h === '' ? <span className="visually-hidden">Item</span> : h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role={role('rowgroup')}>
           {rows.map((r, i) => (
-            <tr key={i}>
+            <tr key={i} role={role('row')}>
               {r.map((c, j) =>
                 j === 0 ? (
-                  <th key={j} scope="row" className={isProse(c) ? 'wrap' : undefined}>
+                  <th key={j} scope="row" role={role('rowheader')} className={isProse(c) ? 'wrap' : undefined}>
                     {c}
                   </th>
                 ) : (
-                  <td key={j} className={isProse(c) ? 'wrap' : undefined}>
+                  <td key={j} role={role('cell')} data-label={stackOnPhone ? head[j] : undefined} className={isProse(c) ? 'wrap' : undefined}>
                     {c}
                   </td>
                 ),
