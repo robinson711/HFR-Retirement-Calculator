@@ -1,0 +1,9 @@
+{
+  "howToEdit": [
+    "Add one entry to \"videos\" for each tutorial, in the order they should appear.",
+    "title: required. description: one or two sentences. url: the video's address; leave it \"\" until the video is posted and the card shows Coming soon.",
+    "url can be a YouTube link (watch, youtu.be, shorts or embed), a Vimeo link, a file you put in public/videos/ written as videos/name.mp4, or any other web address (shown as a link).",
+    "length: optional, like \"4:30\". tab: optional, one of you, pension, savings, plan, compare, survivors, summary, rules. With a tab, the How to use guide offers the video on that step."
+  ],
+  "videos": []
+}

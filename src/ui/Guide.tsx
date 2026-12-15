@@ -1,6 +1,7 @@
 // "How to use this" guide: a short walkthrough of the eight tabs. It is text only. It adds no numbers or rules,
 // collects nothing, and stores nothing: whether it starts open is read from the existing "Remember my inputs" choice.
 import { useId, useState } from 'react';
+import { videoForTab } from './videos';
 
 export type GuideTab = 'you' | 'pension' | 'savings' | 'plan' | 'compare' | 'survivors' | 'summary' | 'rules';
 
@@ -98,15 +99,28 @@ export const GUIDE_STEPS: Step[] = [
   },
 ];
 
-export function Guide({ tab, onGo, startOpen }: { tab: GuideTab; onGo: (tab: GuideTab) => void; startOpen: boolean }) {
+export function Guide({
+  tab,
+  onGo,
+  onVideos,
+  startOpen,
+  hidden,
+}: {
+  tab: GuideTab;
+  onGo: (tab: GuideTab) => void;
+  onVideos: (index?: number) => void;
+  startOpen: boolean;
+  hidden?: boolean;
+}) {
   const [open, setOpen] = useState(startOpen);
   const bodyId = useId();
   const i = Math.max(0, GUIDE_STEPS.findIndex((s) => s.tab === tab));
   const step = GUIDE_STEPS[i]!;
   const prev = GUIDE_STEPS[i - 1];
   const next = GUIDE_STEPS[i + 1];
+  const stepVideo = videoForTab(step.tab);
   return (
-    <aside className={`guide no-print${open ? ' open' : ''}`} aria-label="How to use this estimator">
+    <aside className={`guide no-print${open ? ' open' : ''}`} aria-label="How to use this estimator" hidden={hidden}>
       <button type="button" className="guide-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
         <span className="chevron" aria-hidden="true" />
         <span className="guide-toggle-title">How to use this estimator</span>
@@ -131,6 +145,13 @@ export function Guide({ tab, onGo, startOpen }: { tab: GuideTab; onGo: (tab: Gui
           ))}
         </ol>
         {step.tip && <p className="guide-tip">{step.tip}</p>}
+        {stepVideo >= 0 && (
+          <p className="guide-video">
+            <button type="button" className="link-button" onClick={() => onVideos(stepVideo)}>
+              <span aria-hidden="true">▶ </span>Watch the video for this step
+            </button>
+          </p>
+        )}
         <div className="guide-nav">
           {prev && (
             <button type="button" className="button secondary" onClick={() => onGo(prev.tab)}>
@@ -148,7 +169,13 @@ export function Guide({ tab, onGo, startOpen }: { tab: GuideTab; onGo: (tab: Gui
             </button>
           )}
         </div>
-        <p className="hint guide-hide">You can close this guide with its heading and open it again any time.</p>
+        <p className="hint guide-hide">
+          You can close this guide with its heading and open it again any time. Prefer to watch?{' '}
+          <button type="button" className="link-button" onClick={() => onVideos()}>
+            See the video tutorials
+          </button>
+          .
+        </p>
       </div>
     </aside>
   );
