@@ -213,7 +213,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
                 : `That pays ${dollars(plopDest.toMortgage)} of your ${dollars(plopDest.mortgageBalance)} balance. With the same payment, the mortgage is gone after ${plopDest.mortgagePayoffYear} instead of ${inputs.expenses.mortgagePayoffYear}.`
               : plopDest.use === 'purchase'
                 ? `You spend ${dollars(plopDest.spent)}, and the app counts it as gone from your savings${plopDest.leftover > 500 ? `. The other ${dollars(plopDest.leftover)} goes to savings` : ''}.`
-                : 'Choose your traditional 457(b) or another pre-tax account to roll it over tax-free.'}
+                : 'Choose your own traditional 457(b) or another pre-tax account of yours to roll it over tax-free.'}
           </Note>
         )}
         <NumberField
@@ -225,6 +225,13 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           onChange={(v) => set((s) => ({ ...s, plop: { ...s.plop, per1000Override: v > 0 ? v : null } }))}
           hint={`RSA table at age ${Math.floor(p.ageAtRetirement)}: $${p.plop.per1000.toFixed(2)} per month for each $1,000 (Maximum option).`}
         />
+        {p.plop.lumpSum > 0 && inputs.survivor.option !== 'maximum' && inputs.plop.per1000Override == null && (
+          <Note kind="warn">
+            RSA&apos;s table is for the Maximum option. With {OPTION_LABELS[inputs.survivor.option]}, RSA&apos;s reduction will be different, so the app
+            subtracts the Maximum&apos;s {cents(p.plop.monthlyReduction)} a month as an approximation. For the real figure, type the reduction per $1,000
+            from your RSA estimate letter above (ERS Member Handbook, PLOP Benefit Reduction Table).
+          </Note>
+        )}
         {p.plop.lumpSum > 0 ? (
           <>
             <p>
