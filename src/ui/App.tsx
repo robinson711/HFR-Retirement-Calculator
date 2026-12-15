@@ -80,7 +80,7 @@ export function App() {
               <span className="hl-value">{monthly(p.finalMonthly)}/mo</span>
               <span className="hl-sub">
                 {p.chosen.option === 'maximum' ? 'Maximum option (no survivor)' : OPTION_LABELS[p.chosen.option]}
-                {p.plop.lumpSum > 0 ? ', after PLOP' : ''}
+                {p.plop.lumpSum > 0 ? ', after PLOP' : ''}, in {p.retirementDate.year} dollars
               </span>
             </div>
             <div>
@@ -90,10 +90,12 @@ export function App() {
             <div>
               <span className="hl-label">Savings last</span>
               <span className="hl-value">{pct(result.monteCarlo.successRate, 0)}</span>
+              <span className="hl-sub">Chance your savings last to age {inputs.assumptions.longevityAge}</span>
             </div>
             <div>
               <span className="hl-label">Can spend</span>
               <span className="hl-value">{k(result.sustainable)}/yr</span>
+              <span className="hl-sub">Core spending, today&apos;s dollars (health and mortgage on top)</span>
             </div>
             <span className="estimate-tag">All estimates</span>
           </div>

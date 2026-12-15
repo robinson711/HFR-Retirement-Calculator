@@ -1,13 +1,14 @@
-import { deathByYear, survivorView, type ScenarioInputs, type ScenarioResult } from '../../engine/model';
+import { deathByYear, inServiceDeathEligibility, survivorView, type ScenarioInputs, type ScenarioResult } from '../../engine/model';
 import { OPTION_LABELS } from '../../engine/survivor';
 import { KeyNumber, Note, Section, Table } from '../components';
-import { k, monthly } from '../format';
+import { k, monthly, ym } from '../format';
 
 export function Survivors({ inputs, result }: { inputs: ScenarioInputs; result: ScenarioResult }) {
   const p = result.pension;
   const death = deathByYear(inputs, p);
   const rows = survivorView(inputs, p, death);
   const chosen = p.options.find((o) => o.option === inputs.survivor.option);
+  const inService = inServiceDeathEligibility(inputs, p);
   return (
     <Section title="If you die first: what your beneficiary receives" who="beneficiary">
       <div className="stack">
@@ -23,6 +24,13 @@ export function Survivors({ inputs, result }: { inputs: ScenarioInputs; result: 
             sub="One-time lump sum, no pension"
             tone="warn"
           />
+          {inService && inService.date.year * 12 + inService.date.month < p.retirementDate.year * 12 + p.retirementDate.month && (
+            <KeyNumber
+              label={`If you die while working, from ${ym(inService.date)}`}
+              value={monthly(inService.survivorMonthly)}
+              sub="Option 2 pension a spouse can take instead of the lump sum"
+            />
+          )}
         </div>
         <Note>
           Maximum and Option 1 pay no lifetime survivor benefit. Option 1 refunds any unused annuity savings. Spouse Social Security is the larger of your two
@@ -40,9 +48,9 @@ export function Survivors({ inputs, result }: { inputs: ScenarioInputs; result: 
             'If you die',
             'Your RSA option',
             'What your beneficiary gets',
-            'RSA pension to beneficiary per month',
+            'RSA pension to beneficiary per month (dollars of the year paid)',
             'One-time payment to beneficiary',
-            'Spouse Social Security per month (spouse only)',
+            "Spouse Social Security per month (spouse only, today's dollars)",
           ]}
           rows={rows.map((r) => [
             r.scenario,
@@ -53,7 +61,7 @@ export function Survivors({ inputs, result }: { inputs: ScenarioInputs; result: 
                 : OPTION_LABELS[r.option],
             r.explain,
             r.pensionMonthly > 0 ? monthly(r.pensionMonthly) : '$0',
-            r.lumpSum > 0 ? k(r.lumpSum) : '\u2014',
+            r.lumpSum > 0 ? k(r.lumpSum) : r.option === 'option1' ? '$0 (savings used up)' : '\u2014',
             monthly(r.socialSecurityMonthly),
           ])}
         />

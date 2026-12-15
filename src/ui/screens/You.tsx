@@ -42,10 +42,10 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
         )}
         {monthsBetween(inputs.today, inputs.member.hire) > 0 && <Note kind="warn">Your service start is in the future. The estimate assumes you start then.</Note>}
         <Toggle
-          label="Stress bill credit applies"
+          label="Stress bill (hazardous duty) credit applies"
           checked={inputs.member.stressCredit && !tier2}
           onChange={(stressCredit) => set((s) => ({ ...s, member: { ...s.member, stressCredit } }))}
-          hint="One extra year per five years of firefighter service. It raises the benefit but does not count toward retirement eligibility."
+          hint="One extra year of credit per five years of firefighter service (Ala. Code 36-27-59). It raises the benefit but does not count toward retirement eligibility. The app charges nothing extra for it beyond your regular RSA contribution."
         />
         <SelectField
           id="work-schedule"
@@ -95,7 +95,7 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
           label="Overtime per year (today's dollars)"
           value={inputs.pay.overtimeAnnual}
           onChange={(v) => set((s) => ({ ...s, pay: { ...s.pay, overtimeAnnual: v } }))}
-          hint="Counts toward RSA pay, but total pay counted is capped at 120% of base pay (125% for Tier II). Used for every year you don't enter below."
+          hint="Counts toward RSA pay, but total pay counted is capped at 120% of base pay (125% for Tier II). For Tier II with Tier I benefits the app uses 120%; RSA hasn't confirmed which applies. Used for every year you don't enter below."
         />
         <KnownPay inputs={inputs} set={set} />
       </Section>
@@ -109,7 +109,7 @@ export function You({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) {
           min={10}
           max={40}
           onChange={(v) => set((s) => ({ ...s, retirement: { ...s.retirement, targetServiceYears: Math.round(v) } }))}
-          hint="Counts actual service plus sick leave credit if you convert it. Stress credit does not count."
+          hint="Counts actual service plus sick leave credit if you convert it, so converting can move your retirement date earlier than this many years worked. Stress credit does not count."
         />
         <Toggle
           label="Pick an exact retirement month instead"

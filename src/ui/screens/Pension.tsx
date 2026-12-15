@@ -73,13 +73,14 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           {p.plop.lumpSum > 0 ? `\nPLOP ${dollars(p.plop.lumpSum)}: ${(p.plop.lumpSum / 1000).toFixed(0)} × $${p.plop.per1000.toFixed(2)} = ${cents(p.plop.monthlyReduction)} less per month → ${cents(p.finalMonthly)}` : ''}
         </pre>
         <Table
-          caption="Pay by fiscal year (earnable compensation counted by RSA)"
-          head={['Fiscal year', 'Grade / step', 'Base', 'Fitness', 'Overtime', 'Counted', 'In average']}
+          caption="Pay by fiscal year, the last 12 before you retire (earnable compensation counted by RSA)"
+          head={['Fiscal year', 'Grade / step', 'Base', 'Fitness', 'Longevity', 'Overtime', 'Counted', 'In average']}
           rows={p.salary.slice(-12).map((y) => [
             `FY${y.fiscalYear}`,
             `${y.grade} / ${y.step}${y.promoted ? ' (promoted)' : ''}`,
             dollars(y.base),
             dollars(y.incentive),
+            dollars(y.longevity),
             dollars(y.overtime),
             y.exact ? `${dollars(y.earnable)} (exact)` : dollars(y.earnable),
             p.afsYears.some((x) => x.fiscalYear === y.fiscalYear) ? 'Yes' : '',
@@ -107,8 +108,17 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <Table
           caption="Monthly benefit by option"
           head={['Option', 'You receive', 'Survivor receives', 'Basis']}
-          rows={p.options.map((o) => [OPTION_LABELS[o.option], monthly(o.retireeMonthly), o.survivorMonthly > 0 ? monthly(o.survivorMonthly) : 'None', o.option === 'maximum' ? 'RSA formula' : o.basis === 'letter' ? 'Your letter' : o.unreliable ? 'Estimate (unreliable)' : 'Estimate'])}
+          rows={p.options.map((o) => [OPTION_LABELS[o.option], monthly(o.retireeMonthly), o.survivorMonthly > 0 ? monthly(o.survivorMonthly) : o.option === 'option1' ? 'Refund of unused savings only' : 'None', o.option === 'maximum' ? 'RSA formula' : o.basis === 'letter' ? 'Your letter' : o.unreliable ? 'Estimate (unreliable)' : 'Estimate'])}
         />
+        <p className="hint">
+          Option 2 pays your beneficiary the same amount you get under Option 2. Option 3 pays half of your Option 3 amount, not half of another option&apos;s.
+        </p>
+        {inputs.survivor.option === 'option4' && !p.options.some((o) => o.option === 'option4') && (
+          <Note kind="warn">
+            Option 4 is a custom option RSA works out for you, so the app can&apos;t estimate it. Enter the Option 4 figure from your RSA letter below. Until
+            you do, the app uses the Maximum.
+          </Note>
+        )}
         <details className="letter-panel">
           <summary>
             <svg className="letter-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
@@ -141,7 +151,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           min={0}
           max={24}
           onChange={(v) => set((s) => ({ ...s, plop: { ...s.plop, months: Math.max(0, Math.min(24, Math.round(v))) } }))}
-          hint={`Allowed: ${dollars(limits.min)} to ${dollars(limits.max)} in $1,000 steps (1 to 24 months).`}
+          hint={`Allowed: ${dollars(limits.min)} to ${dollars(limits.max)} in $1,000 steps: one month of the Maximum rounded up, 24 months rounded down (ERS Handbook p.27).`}
         />
         <SelectField
           label="Where the lump sum goes"
@@ -284,11 +294,15 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
         <h3>Cash or credit</h3>
         <div className="keys">
           <KeyNumber label="Cash after tax" value={k(sl.cashAfterTax)} sub={`50% of ${Math.round(sl.hours)} hours, about ${pct(1 - sl.cashAfterTax / Math.max(1, sl.cashGross), 0)} tax`} />
-          <KeyNumber label="Credit: lifetime value" value={k(sl.pensionIncreaseValue)} sub={`${sl.creditMonths} months of credit = ${monthly(sl.pensionIncreaseMonthly)} more a month`} />
+          <KeyNumber label="Credit: lifetime value" value={k(sl.pensionIncreaseValue)} sub={`${sl.creditMonths} months of credit = ${monthly(sl.pensionIncreaseMonthly)} more a month (Maximum), valued at retirement before tax`} />
         </div>
         <p>
           {sl.better === 'credit' ? 'Converting to service credit' : 'Taking the cash'} looks better here. The added pension repays the after-tax cash in about{' '}
           {Number.isFinite(sl.breakEvenMonths) ? `${Math.round(sl.breakEvenMonths / 12)} years` : 'never'}.
+        </p>
+        <p className="hint">
+          The lifetime value is what the added pension for your life is worth at retirement, before federal tax, so it runs a little high next to the after-tax cash. It
+          leaves out the extra survivor pension the credit adds under Options 2 and 3.
         </p>
         <ShowMath>
           <pre className="formula">
@@ -325,10 +339,14 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           </Note>
         )}
         <Table
-          caption="Death benefit by year"
+          caption={`Death benefit by year: each row is a death in ${['January','February','March','April','May','June','July','August','September','October','November','December'][inputs.today.month - 1]} of that year`}
           head={['Year', 'Your age', 'Eligible?', 'Lump sum', 'Beneficiary pension', 'Gap to fill']}
           rows={death.map((d) => [String(d.year), String(d.age), d.eligible ? 'Yes' : 'No', k(d.lumpSum), d.survivorMonthly > 0 ? `${monthly(d.survivorMonthly)}/mo` : 'None', d.gap > 0 ? k(d.gap) : '—'])}
         />
+        <p className="hint">
+          Where it says Yes, the beneficiary takes either the lump sum or the pension, not both. Gap to fill: what the lifetime survivor pension available
+          at eligibility would be worth, less the lump sum paid instead. It is a guide to how much term life insurance would cover the difference.
+        </p>
         <Note>
           ERS Handbook p.16: hazardous duty (stress) credit counts toward retirement eligibility for an in-service death of a firefighter. Sick leave is not
           counted here, because it converts only at retirement. Confirm survivor benefits with RSA.

@@ -202,6 +202,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
         <PsoExclusion inputs={inputs} result={result} set={set} />
         <MoneyField
           label="Mortgage payment per year"
+          hint="The same dollar amount each year until payoff, so in today's dollars it shrinks over time."
           value={inputs.expenses.mortgageAnnual}
           step={500}
           onChange={(mortgageAnnual) => set((s) => ({ ...s, expenses: { ...s.expenses, mortgageAnnual } }))}
@@ -338,7 +339,7 @@ function DeferredComp({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) 
           {Math.abs(allocSum - 1) > 0.001 && <Note kind="warn">Stocks, bonds and cash add up to {Math.round(allocSum * 100)}%, not 100%.</Note>}
           <p className="hint">
             Traditional withdrawals are taxed as income. Roth withdrawals are tax-free once you are 59½ and the Roth account is 5 years old (the app treats them
-            as tax-free). The yearly IRS limit covers both together. Neither has the 10% early withdrawal penalty after you leave the City.
+            as tax-free, even before 59½ or 5 years, when part of a withdrawal can be taxed). The yearly IRS limit covers both together. Neither has the 10% early withdrawal penalty after you leave the City.
           </p>
         </>
       )}
@@ -462,7 +463,7 @@ function PsoExclusion({ inputs, result, set }: { inputs: ScenarioInputs; result:
       />
       {saved && saved.years > 0 && (
         <Note>
-          This saves about {dollars(Math.round(saved.perYear / 10) * 10)} a year in federal income tax for {saved.years} years, or about {k(saved.total)} in all
+          This saves an average of about {dollars(Math.round(saved.perYear / 10) * 10)} a year in federal income tax for {saved.years} years, or about {k(saved.total)} in all
           (today&apos;s dollars). The $3,000 isn&apos;t indexed, so it is worth less each year. It stops if you die first, because only the retired officer can
           use it. The app assumes at least $3,000 of your healthcare cost is premiums. Alabama tax is not changed, since RSA pensions are already exempt there.
         </Note>
