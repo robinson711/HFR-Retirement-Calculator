@@ -505,12 +505,14 @@ export function resolveSocialSecurity(
     const estimate = estimatePia(earnings);
     return { fraMonthly: estimate.pia, factor, monthly: estimate.pia * factor, fraAgeMonths, estimate, earnings };
   };
-  // Member: City pay from next fiscal year until retirement, in today's dollars, then any second job.
+  // Member: City pay from the current fiscal year until retirement, in today's dollars, then any second job.
+  // "Years already worked" counts calendar years up to and including this one. The current fiscal year (October to
+  // September) stands in for next calendar year, so it is still ahead and counts here.
   const memberFuture: number[] = [];
   if (ss.cityJobCovered) {
     const retFY = fiscalYearOf(pension.retirementDate);
     for (const y of pension.salary) {
-      if (y.fiscalYear <= currentFY || y.fiscalYear >= retFY) continue;
+      if (y.fiscalYear < currentFY || y.fiscalYear >= retFY) continue;
       memberFuture.push(y.gross / Math.pow(1 + inputs.pay.scheduleColaPct, y.fiscalYear - currentFY));
     }
   }
@@ -726,7 +728,8 @@ export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult
   const use: PlopDestination['use'] = dest === PLOP_MORTGAGE ? 'mortgage' : dest === PLOP_PURCHASE ? 'purchase' : 'account';
   const taxable = held.find((a) => a.kind === 'taxable');
   const account = use === 'account' ? (held.find((a) => a.id === dest) ?? taxable) : taxable;
-  const rollover = use === 'account' && (account?.kind === '457b' || account?.kind === 'pretax');
+  // Only your own pre-tax plan or IRA can take a rollover of your PLOP; a spouse's account can't (IRS Topic 413).
+  const rollover = use === 'account' && account?.owner === 'member' && (account.kind === '457b' || account.kind === 'pretax');
   const year = pension.retirementDate.year;
   const ex = inputs.expenses;
   const rate = ex.mortgageRate ?? 0.04;

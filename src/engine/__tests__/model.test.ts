@@ -1,4 +1,4 @@
-import { comparisons, computeScenario, deathByYear, defaultInputs, plopCumulative, survivorView, computePension, inServiceDeathEligibility, planInputs, plopToDestination, psoSavings, mortgageBalanceAt, yearsToPayOff, PLOP_MORTGAGE, PLOP_PURCHASE, type ScenarioInputs } from '../model';
+import { resolveSocialSecurity, comparisons, computeScenario, deathByYear, defaultInputs, plopCumulative, survivorView, computePension, inServiceDeathEligibility, planInputs, plopToDestination, psoSavings, mortgageBalanceAt, yearsToPayOff, PLOP_MORTGAGE, PLOP_PURCHASE, type ScenarioInputs } from '../model';
 import { project } from '../cashflow';
 
 describe('scenario model', () => {
@@ -107,6 +107,14 @@ describe('public safety officer premium exclusion in the projection', () => {
   });
 });
 
+describe('Social Security earnings record', () => {
+  it('counts every year from hire to retirement once (12 past years + FY2027 to FY2039)', () => {
+    const inputs = defaultInputs({ year: 2026, month: 11 });
+    const ss = resolveSocialSecurity(inputs, computePension(inputs));
+    expect(ss.member!.earnings.length).toBe(25);
+  });
+});
+
 describe('where the PLOP goes', () => {
   const inputs = { ...defaultInputs({ year: 2026, month: 11 }), plop: { months: 24, destination: '457b', per1000Override: null } };
   it('is a tax-free rollover into the traditional 457(b)', () => {
@@ -121,6 +129,15 @@ describe('where the PLOP goes', () => {
     expect(d.rollover).toBe(false);
     expect(d.tax).toBeGreaterThan(p.plop.lumpSum * 0.1);
     expect(d.net).toBeCloseTo(p.plop.lumpSum - d.tax, 6);
+  });
+  it("is taxed, not rolled over, when it goes to a spouse's account or a Roth IRA", () => {
+    for (const destination of ['spouse', 'roth']) {
+      const i = { ...inputs, plop: { ...inputs.plop, destination } };
+      const p = computePension(i);
+      const d = plopToDestination(i, p);
+      expect(d.rollover).toBe(false);
+      expect(d.tax).toBeGreaterThan(p.plop.lumpSum * 0.1);
+    }
   });
   it('labels the Compare rows with where the money goes', () => {
     const plop = comparisons(inputs, 10).find((c) => c.title === 'PLOP vs. no PLOP')!;
