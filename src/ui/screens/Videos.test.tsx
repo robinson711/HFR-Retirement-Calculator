@@ -48,6 +48,41 @@ describe('Videos tab', () => {
   });
 });
 
+describe('one player with a list', () => {
+  const list = [
+    { title: 'Getting started', url: 'videos/01-getting-started.mp4', length: '1:34' },
+    { title: 'Pension', url: 'videos/02-pension.mp4', length: '1:09' },
+    { title: 'Later', url: '' },
+  ];
+
+  it('shows one player, marks video 1 Start here, and swaps the video when a title is picked', async () => {
+    render(<Videos videos={list} onGuide={() => {}} />);
+    expect(screen.getAllByRole('button', { name: /Play video/ })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /Video 1 of 3.*Start here.*Getting started/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Video 1: Getting started/ }).getAttribute('aria-current')).toBe('true');
+    expect(screen.getByText('Coming soon')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Video 2: Pension/ }));
+    });
+    expect(screen.getByRole('heading', { name: /Video 2 of 3.*Pension/ })).toBeTruthy();
+    // Picking a title doesn't load the video; Play still does.
+    expect(document.querySelector('video')).toBeNull();
+  });
+
+  it('after Play, picking another title or Next plays that one', async () => {
+    render(<Videos videos={list} onGuide={() => {}} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Play video.*Getting started/ }));
+    });
+    expect(document.querySelector('video')!.getAttribute('src')).toBe('videos/01-getting-started.mp4');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Next: Pension/ }));
+    });
+    expect(document.querySelectorAll('video')).toHaveLength(1);
+    expect(document.querySelector('video')!.getAttribute('src')).toBe('videos/02-pension.mp4');
+  });
+});
+
 describe('videos.json', () => {
   it('lists the 8 tutorials, each pointing at a file in public/videos', async () => {
     // node:fs through a variable, because the app's type settings leave out Node's types.
