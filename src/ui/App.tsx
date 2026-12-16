@@ -12,6 +12,8 @@ import { Rules } from './screens/Rules';
 import { Savings } from './screens/Savings';
 import { Summary } from './screens/Summary';
 import { Survivors } from './screens/Survivors';
+import { Videos } from './screens/Videos';
+import { videoId } from './videos';
 import { You, type Setter } from './screens/You';
 import { exportJson, importJson, isSaveEnabled, useScenario } from './state';
 import './styles.css';
@@ -25,6 +27,7 @@ const TABS = [
   ['survivors', 'Survivors'],
   ['summary', 'Summary'],
   ['rules', 'Rules and sources'],
+  ['videos', 'Videos'],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -53,6 +56,16 @@ export function App() {
       setTab(id);
       tabRefs.current[id]?.focus();
     }
+  };
+
+  // Open the Videos tab, optionally at one video (from the guide's "Watch the video for this step").
+  const goVideos = (index?: number) => {
+    setTab('videos');
+    setTimeout(() => {
+      const el = index === undefined ? document.getElementById('panel') : document.getElementById(videoId(index));
+      el?.scrollIntoView?.({ block: 'start' });
+      el?.focus();
+    }, 0);
   };
 
   const p = result.pension;
@@ -126,8 +139,11 @@ export function App() {
       </div>
 
       <div className="app">
+        {/* The guide is kept (not unmounted) on the Videos tab so its open/closed state survives. */}
         <Guide
-          tab={tab}
+          hidden={tab === 'videos'}
+          tab={tab === 'videos' ? 'you' : tab}
+          onVideos={goVideos}
           startOpen={!save}
           onGo={(id) => {
             setTab(id);
@@ -168,6 +184,7 @@ export function App() {
             {tab === 'survivors' && <Survivors inputs={deferred} result={result} />}
             {tab === 'summary' && <Summary inputs={deferred} result={result} />}
             {tab === 'rules' && <Rules />}
+            {tab === 'videos' && <Videos onGuide={() => setTab('you')} />}
           </div>
         </main>
 

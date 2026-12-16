@@ -29,7 +29,7 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const TABS = ['You and your pay', 'Pension', 'Savings and income', 'Plan', 'Compare', 'Survivors', 'Summary', 'Rules and sources'];
+const TABS = ['You and your pay', 'Pension', 'Savings and income', 'Plan', 'Compare', 'Survivors', 'Summary', 'Rules and sources', 'Videos'];
 
 async function axeViolations() {
   const results = await axe.run(document.body, {

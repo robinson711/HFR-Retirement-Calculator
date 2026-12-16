@@ -1,0 +1,66 @@
+{
+  "howToEdit": [
+    "Add one entry to \"videos\" for each tutorial, in the order they should appear.",
+    "title: required. description: one or two sentences. url: the video's address; leave it \"\" until the video is posted and the card shows Coming soon.",
+    "url can be a YouTube link (watch, youtu.be, shorts or embed), a Vimeo link, a file you put in public/videos/ written as videos/name.mp4, or any other web address (shown as a link).",
+    "length: optional, like \"4:30\". tab: optional, one of you, pension, savings, plan, compare, survivors, summary, rules. With a tab, the How to use guide offers the video on that step."
+  ],
+  "videos": [
+    {
+      "title": "Getting started",
+      "description": "How the estimator is laid out and how to enter your birth date, hire date and pay on the You tab.",
+      "url": "videos/01-getting-started.mp4",
+      "length": "1:34",
+      "tab": "you"
+    },
+    {
+      "title": "Reading your pension estimate",
+      "description": "What the pension numbers mean and how they line up with your RSA estimate letter.",
+      "url": "videos/02-reading-your-pension-estimate.mp4",
+      "length": "1:09",
+      "tab": "pension"
+    },
+    {
+      "title": "Choosing a survivor option",
+      "description": "How the Maximum and Options 1 to 4 change your monthly pension and what your beneficiary would get.",
+      "url": "videos/03-choosing-a-survivor-option.mp4",
+      "length": "0:58",
+      "tab": "pension"
+    },
+    {
+      "title": "PLOP partial lump sum",
+      "description": "How taking a partial lump sum lowers your monthly pension, and where the lump sum can go.",
+      "url": "videos/04-plop-partial-lump-sum.mp4",
+      "length": "0:55",
+      "tab": "pension"
+    },
+    {
+      "title": "Sick leave and leave payout",
+      "description": "How unused sick leave adds service credit and how your leave payout is figured.",
+      "url": "videos/05-sick-leave-and-leave-payout.mp4",
+      "length": "0:55",
+      "tab": "pension"
+    },
+    {
+      "title": "Savings, Social Security and your plan",
+      "description": "Adding your 457(b) and other savings, a Social Security estimate, and building your retirement plan.",
+      "url": "videos/06-savings-social-security-and-your-plan.mp4",
+      "length": "0:57",
+      "tab": "savings"
+    },
+    {
+      "title": "Comparing your choices side by side",
+      "description": "Using the Compare tab to see two retirement choices next to each other.",
+      "url": "videos/07-comparing-your-choices.mp4",
+      "length": "0:50",
+      "tab": "compare"
+    },
+    {
+      "title": "Survivors, summary and sources",
+      "description": "What your survivors would receive, the one-page summary, and where every rule comes from.",
+      "url": "videos/08-survivors-summary-and-sources.mp4",
+      "length": "0:51",
+      "tab": "survivors"
+    }
+  ]
+}
