@@ -1,6 +1,6 @@
 {
   "id": "insurance",
-  "version": "2026-12-04",
+  "version": "2026-12-16",
   "rules": {
     "city.active.medical": {
       "label": "2026 City of Huntsville active employee health premium (BCBS/BHS), Wellness and Non-Tobacco rate",
@@ -113,6 +113,14 @@
       "source": "coh-retiree-rates-2026",
       "citation": "Retirement Insurance Benefits FAQs: you will receive an offer to continue your policy at group rates",
       "status": "estimate"
+    },
+    "city.alfrbp": {
+      "label": "ALFRBP firefighter cancer and long-term disability policy (Act 2019-361), Enhanced plan, City-paid for career firefighters",
+      "value": "Cancer: $25,000 invasive, $6,250 non-invasive, $50,000 lifetime maximum; Enhanced adds all cancers, $250 non-invasive skin cancer and benign brain tumor. Disability: up to $3,000 a month after 180 days, for 3 years, own occupation",
+      "unit": "City pays 100% for active firefighters ($99.24 cancer + $89.10 disability a year each, 2027); not in the take-home totals",
+      "source": "coh-alfrbp-2027",
+      "citation": "Proposal for Coverage, policy period 1/1/2027 to 1/1/2028: Paid Career, Option 2 Enhanced Plan, 432 firefighters. The resolution covers Active Paid Firefighters; whether it continues after retirement is a question for HR",
+      "status": "verified"
     },
     "city.payPeriods": {
       "label": "Bi-weekly paychecks per year",
