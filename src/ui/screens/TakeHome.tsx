@@ -252,8 +252,10 @@ export function TakeHome({ inputs, pension, set }: { inputs: ScenarioInputs; pen
           straight from your pension or 457(b) (IRS Publication 575). Having RSA (HELPS) or your Nationwide 457(b) pay them directly is optional.
         </li>
         <li>
-          <strong>ALFRBP cancer policy.</strong> The City pays for it now. You can keep it at the active firefighter rate if you apply within 91 days of leaving
-          (HR says to contact ALFRBP 30 days before you retire). Not in the totals above.
+          <strong>ALFRBP cancer and disability policy.</strong> The City pays the full cost for career firefighters and has the Enhanced plan, which covers all
+          cancers ($25,000 lump sum for invasive cancer, $50,000 lifetime maximum) plus long-term disability. The policy is for active firefighters; ask HR
+          whether it continues after you retire. HR&apos;s retiree FAQ says you can keep the cancer policy at the active firefighter rate if you apply within 91
+          days of leaving (contact ALFRBP 30 days before you retire). Not in the totals above.
         </li>
       </ul>
 
