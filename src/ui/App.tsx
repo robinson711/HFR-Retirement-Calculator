@@ -13,7 +13,6 @@ import { Savings } from './screens/Savings';
 import { Summary } from './screens/Summary';
 import { Survivors } from './screens/Survivors';
 import { Videos } from './screens/Videos';
-import { videoId } from './videos';
 import { You, type Setter } from './screens/You';
 import { exportJson, importJson, isSaveEnabled, useScenario } from './state';
 import './styles.css';
@@ -59,10 +58,12 @@ export function App() {
   };
 
   // Open the Videos tab, optionally at one video (from the guide's "Watch the video for this step").
+  const [video, setVideo] = useState(0);
   const goVideos = (index?: number) => {
     setTab('videos');
+    if (index !== undefined) setVideo(index);
     setTimeout(() => {
-      const el = index === undefined ? document.getElementById('panel') : document.getElementById(videoId(index));
+      const el = document.getElementById(index === undefined ? 'panel' : 'video-player');
       el?.scrollIntoView?.({ block: 'start' });
       el?.focus();
     }, 0);
@@ -184,7 +185,7 @@ export function App() {
             {tab === 'survivors' && <Survivors inputs={deferred} result={result} />}
             {tab === 'summary' && <Summary inputs={deferred} result={result} />}
             {tab === 'rules' && <Rules />}
-            {tab === 'videos' && <Videos onGuide={() => setTab('you')} />}
+            {tab === 'videos' && <Videos selected={video} onSelect={setVideo} onGuide={() => setTab('you')} />}
           </div>
         </main>
 
