@@ -79,12 +79,15 @@ function Player({ video, n }: { video: VideoEntry; n: number }) {
 
 export function Videos({ videos = VIDEOS, onGuide }: { videos?: VideoEntry[]; onGuide: () => void }) {
   const posted = videos.filter((v) => videoSource(v.url).kind !== 'none').length;
+  const external = videos.some((v) => ['iframe', 'link'].includes(videoSource(v.url).kind));
   return (
     <div className="stack">
       <Note>
-        Short videos that walk through the estimator. They show example numbers; yours will be different, and every result is an estimate. Nothing loads from a
-        video site until you press Play on a video. Then that video comes from the site named on it, such as YouTube, which can see your visit. Your inputs are
-        never sent.
+        Short videos that walk through the estimator. They show example numbers; yours will be different, and every result is an estimate.{' '}
+        {external
+          ? 'Nothing loads from a video site until you press Play on a video. Then that video comes from the site named on it, such as YouTube, which can see your visit.'
+          : 'The videos play from this site, and a video loads only when you press Play.'}{' '}
+        Your inputs are never sent.
       </Note>
       {posted === 0 && (
         <div className="card video-empty">

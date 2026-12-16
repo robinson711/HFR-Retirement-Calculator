@@ -6,7 +6,7 @@ Every number it shows is an estimate. It is not financial, tax or legal advice. 
 
 ## Privacy
 
-Everything runs in the browser. There is no backend, no account, no analytics, and the production build's Content Security Policy (`connect-src 'none'`) blocks any network request. The one exception is a tutorial video, which loads from its host only after the user presses Play on it. The app asks only for month and year of birth. Saving is optional: to this device's local storage, or to a JSON file you export.
+Everything runs in the browser. There is no backend, no account, no analytics, and the production build's Content Security Policy (`connect-src 'none'`) blocks any network request. The tutorial videos are mp4 files kept with the site in `public/videos/` and load only when the user presses Play; a YouTube or Vimeo link, if one is ever listed, loads from that host only after Play. The app asks only for month and year of birth. Saving is optional: to this device's local storage, or to a JSON file you export.
 
 ## Updating the rules each year
 
@@ -15,7 +15,7 @@ Everything runs in the browser. There is no backend, no account, no analytics, a
 
 ## Tutorial videos
 
-The Videos tab lists the entries in `src/data/videos.json`. Each entry has a `title` (required), `description`, `url`, `length` (like `"4:30"`) and `tab` (`you`, `pension`, `savings`, `plan`, `compare`, `survivors`, `summary` or `rules`; the How to use guide then offers that video on its step). `url` can be a YouTube or Vimeo link, a file in `public/videos/` written as `videos/name.mp4`, or any other address (shown as a link). Leave `url` empty to show Coming soon. No video player loads until the user presses Play; the Content Security Policy allows frames only from `www.youtube-nocookie.com` and `player.vimeo.com`.
+The Videos tab lists the entries in `src/data/videos.json`. Each entry has a `title` (required), `description`, `url`, `length` (like `"4:30"`) and `tab` (`you`, `pension`, `savings`, `plan`, `compare`, `survivors`, `summary` or `rules`; the How to use guide then offers that video on its step). `url` can be a YouTube or Vimeo link, a file in `public/videos/` written as `videos/name.mp4`, or any other address (shown as a link). Leave `url` empty to show Coming soon. The 8 current tutorials are 1080p H.264 mp4s (about 34 MB in all); keep each file well under GitHub's 50 MB warning size, and replace a file only for a real change, because git keeps every old copy. No video player loads until the user presses Play; the Content Security Policy allows frames only from `www.youtube-nocookie.com` and `player.vimeo.com`.
 
 ## Development
 
