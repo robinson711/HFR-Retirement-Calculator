@@ -293,6 +293,9 @@ tbody th.wrap { min-width: 18ch; }
   th, td { padding: 8px 10px; }
 }
 
+/* Comparison tables show every row: a fixed height hid the last option on a computer screen with no hint to scroll. */
+.table-wrap.stack-on-phone { max-height: none; }
+
 /* Phone layout for wide comparison tables: each row becomes a card of label/value lines. Wider screens and print keep the table. */
 @media screen and (max-width: 600px) {
   .stack-on-phone { max-height: none; overflow: visible; }

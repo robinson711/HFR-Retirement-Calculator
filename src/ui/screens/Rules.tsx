@@ -72,6 +72,10 @@ export function Rules() {
           <li>The smaller RMD allowed when your only beneficiary is a spouse more than 10 years younger (the app uses the Uniform Lifetime Table), and waiting until April 1 for the first RMD.</li>
           <li>RSA's own actuarial tables for survivor options (enter your letter's figures instead).</li>
           <li>Partial fiscal years in the salary average, and the deferred retirement option (DROP), which is closed.</li>
+          <li>A spouse&apos;s pay after you retire. The Plan counts only your income, Social Security for each of you, and your savings.</li>
+          <li>The Social Security earnings test (working while claiming before full retirement age) and the spousal benefit of up to half of the other spouse&apos;s amount.</li>
+          <li>The 10% early-withdrawal tax on a PLOP paid in cash to someone who retires before the year they turn 50 with under 25 years worked. The Pension tab warns about it.</li>
+          <li>The 2025 to 2028 federal deduction for overtime pay.</li>
           <li>State and federal tax law changes after 2026, other than inflation indexing and the 2028 end of the senior deduction.</li>
         </ul>
       </Section>

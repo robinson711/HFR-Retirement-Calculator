@@ -78,6 +78,7 @@ export function takeHome(input: TakeHomeInputs): TakeHomeResult {
   const workTax = computeTax({
     filing: input.filing,
     calendarYear: input.calendarYear,
+    priceLevel: d,
     over65Count: input.over65Count,
     pension: 0,
     wages: federalWages / d,
@@ -95,6 +96,7 @@ export function takeHome(input: TakeHomeInputs): TakeHomeResult {
   const retireTax = computeTax({
     filing: input.filing,
     calendarYear: input.calendarYear,
+    priceLevel: d,
     over65Count: input.over65Count,
     pension: r.pension / d,
     wages: 0,

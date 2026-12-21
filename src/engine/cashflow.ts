@@ -79,6 +79,8 @@ export interface PlanInputs {
   leaveCashAfterTax?: number;
   /** Part of that payout deferred into the traditional 457(b), today's dollars. */
   leaveDeferral?: number;
+  /** City pay earned in the retirement year before retiring, today's dollars. It fills the lower brackets first. */
+  retirementYearWages?: number;
   secondJob: SecondJob | null;
   /** Use the retired public safety officer exclusion (IRC 402(l)) on health premiums while the member is alive. */
   psoPremiumExclusion?: boolean;
@@ -178,7 +180,7 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
   // Older saved scenarios may not list every account type; take any missing ones last, Roths before last.
   const withdrawalOrder = completeOrder(plan.withdrawalOrder);
   const a = plan.assumptions;
-  const accounts = plan.accounts.map((acc) => ({ ...acc, basis: (acc.basisPct ?? 1) * acc.balance }));
+  const accounts = plan.accounts.map((acc) => ({ ...acc, basis: (acc.basisPct ?? 1) * acc.balance, rolledIn: 0 }));
   const endYear = plan.memberBirthYear + a.longevityAge;
   const rows: YearRow[] = [];
   let depletedYear: number | null = null;
@@ -187,6 +189,8 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
   const psoLimit = ruleValue<number>('tax:federal.psoPremiumExclusion');
   // Today's dollars are the dollars of the year before the plan starts (the current year).
   const baseYear = plan.startYear - 1;
+  // Someone retiring later in the current year has no row for that year, so their lump sums go into the first row.
+  const lumpSumYear = plan.retirementYear === baseYear ? plan.startYear : plan.retirementYear;
   // Share of the retirement year still worked and paid (retiring April 1 = 3/12).
   const workedShare = Math.min(1, Math.max(0, (12 - plan.firstYearPensionMonths) / 12));
 
@@ -204,11 +208,13 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     let rmdTotal = 0;
 
     // Lump sums at retirement.
-    if (year === plan.retirementYear) {
+    if (year === lumpSumYear) {
       const dest = accounts.find((x) => x.id === plan.plopDestination) ?? accounts.find((x) => x.kind === 'taxable');
       if (dest && plan.plopLumpSum > 0) {
         dest.balance += plan.plopLumpSum;
         if (dest.kind === 'taxable') dest.basis += plan.plopLumpSum;
+        // A PLOP rolled into a 457(b) keeps the 10% early-withdrawal tax the 457(b)'s own money doesn't have.
+        if (dest.kind === '457b' && dest.owner === 'member') dest.rolledIn += plan.plopLumpSum;
       }
       const taxable = accounts.find((x) => x.kind === 'taxable');
       if (taxable && plan.sickLeaveCashAfterTax > 0) {
@@ -233,7 +239,9 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     const r = draw(year);
     for (const acc of accounts) {
       const nominal = acc.allocation.stocks * r.stocks + acc.allocation.bonds * r.bonds + acc.allocation.cash * r.cash;
-      acc.balance *= 1 + toReal(nominal, a.inflation);
+      const growth = 1 + toReal(nominal, a.inflation);
+      acc.balance *= growth;
+      acc.rolledIn *= growth;
       // Contributions come from pay, so in the retirement year they run only for the months still worked.
       const paidShare = !retired ? 1 : year === plan.retirementYear ? workedShare : 0;
       if (paidShare > 0 && acc.contribution > 0) {
@@ -243,7 +251,13 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     }
 
     // Income.
-    const job = plan.secondJob && retired && memberAlive && memberAge < plan.secondJob.endAge ? plan.secondJob.annual : 0;
+    // In the retirement year the second job covers only the months after leaving the City.
+    const jobShare = year === plan.retirementYear ? 1 - workedShare : 1;
+    const job = plan.secondJob && retired && memberAlive && memberAge < plan.secondJob.endAge ? plan.secondJob.annual * jobShare : 0;
+    // Social Security and Medicare tax come out of second-job pay.
+    const payrollTax =
+      Math.min(job, ruleValue<number>('social-security:taxableMax')) * ruleValue<number>('tax:payroll.socialSecurityRate') +
+      job * ruleValue<number>('tax:payroll.medicareRate');
     const pensionSuspended = !!(plan.secondJob && job > 0 && plan.secondJob.rsaEmployer && plan.secondJob.fullTime);
     let pension = 0;
     if (retired) {
@@ -263,8 +277,11 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
     if (!memberAlive && ssm && sss && spouseAge !== null && spouseAge >= sss.claimAge) ss = Math.max(ssm.monthly, sss.monthly) * 12;
 
     // Spending.
-    const oldest = Math.max(memberAlive ? memberAge : 0, spouseAge ?? 0);
-    const healthcare = retired ? (oldest >= 65 ? plan.expenses.healthPost65 : plan.expenses.healthPre65) : 0;
+    // Each of you moves to the after-65 cost at your own 65th birthday, so while only one of you is 65 the household pays
+    // half of each figure.
+    const ages = [...(memberAlive ? [memberAge] : []), ...(spouseAge !== null ? [spouseAge] : [])];
+    const share65 = ages.length ? ages.filter((x) => x >= 65).length / ages.length : 0;
+    const healthcare = retired ? plan.expenses.healthPre65 * (1 - share65) + plan.expenses.healthPost65 * share65 : 0;
     const mortgage =
       retired && year <= plan.expenses.mortgagePayoffYear ? plan.expenses.mortgageAnnual / Math.pow(1 + a.inflation, year - baseYear) : 0;
     const coreSpend = retired ? core : 0;
@@ -304,7 +321,26 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
         return { amounts, short: Math.max(0, remaining) };
       };
       // Iterate: withdrawals depend on taxes, taxes on withdrawals.
-      const need = spending - (pension + job + ss);
+      const need = spending + payrollTax - (pension + job + ss);
+      const priceLevel = Math.pow(1 + a.inflation, year - baseYear);
+      // City pay from earlier in the retirement year uses up the deduction and low brackets. The tax on that pay alone is
+      // already taken out of the paycheck, so only the extra is counted.
+      const earlierWages = year === plan.retirementYear ? (plan.retirementYearWages ?? 0) : 0;
+      const earlierWagesTax =
+        earlierWages > 0
+          ? computeTax({
+              filing,
+              calendarYear: year,
+              priceLevel,
+              over65Count,
+              pension: 0,
+              wages: earlierWages,
+              pretaxWithdrawals: 0,
+              socialSecurity: 0,
+              capitalGains: 0,
+              earlyWithdrawalPenaltyBase: 0,
+            }).total
+          : 0;
       let tax = 0;
       let picked = pick(need);
       for (let iter = 0; iter < 8; iter++) {
@@ -318,13 +354,16 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
           const ownerAge = acc.owner === 'member' ? memberAge : (spouseAge ?? memberAge);
           // 457(b) has no 10% penalty after separation; IRA/TSP withdrawals before 59 1/2 do (simplified).
           if (acc.kind === 'pretax' && ownerAge < 60) penaltyBase += w;
+          // Money rolled in from another plan (a PLOP) does have it (IRS Topic 558). The plan's own money is used first.
+          if (acc.kind === '457b' && ownerAge < 60) penaltyBase += Math.max(0, w - (acc.balance - acc.rolledIn));
         }
         const t = computeTax({
           filing,
           calendarYear: year,
+          priceLevel,
           over65Count,
           pension,
-          wages: job,
+          wages: job + earlierWages,
           pretaxWithdrawals: take['457b'] + take.pretax,
           socialSecurity: ss,
           capitalGains: gains,
@@ -333,16 +372,18 @@ export function project(plan: PlanInputs, draw: ReturnDraw = expectedReturns(pla
           psoExclusion: Math.min(psoCap, pension + take['457b']),
         });
         psoExcluded = Math.min(psoCap, pension + take['457b']);
-        const done = Math.abs(t.total - tax) < 0.5;
-        tax = t.total;
+        const total = t.total - earlierWagesTax;
+        const done = Math.abs(total - tax) < 0.5;
+        tax = total;
         if (done) break;
       }
       picked = pick(need + tax);
-      taxes = tax;
+      taxes = tax + payrollTax;
       // Apply the final withdrawals.
       let withdrawn = 0;
       for (const [acc, w] of picked.amounts) {
         if (acc.kind === 'taxable' && acc.balance > 0) acc.basis -= acc.basis * (w / acc.balance);
+        if (acc.rolledIn > 0) acc.rolledIn = Math.min(acc.rolledIn, Math.max(0, acc.balance - w));
         acc.balance -= w;
         withdrawals[acc.kind] += w;
         withdrawn += w;

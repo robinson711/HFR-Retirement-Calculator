@@ -35,7 +35,7 @@ import { compareSickLeave, WORK_SCHEDULES, type SickLeaveComparison, type WorkSc
 import { DEFAULT_MORTALITY, estimatedFactors, lifeAnnuity, lifeExpectancy, optionAmounts, type OptionAmount, type SurvivorOption } from './survivor';
 import { claimingFactor, estimatePia, fullRetirementAgeMonths, type PiaEstimate } from './socialSecurity';
 import { deferralRoom, leavePayout, type DeferralRoom } from './leavePayout';
-import { computeTax, type FilingStatus } from './tax';
+import { computeTaxNominal, type FilingStatus } from './tax';
 import { takeHome, type TakeHomeResult } from './takeHome';
 import {
   activePremiums,
@@ -260,6 +260,8 @@ export interface PensionResult {
   eligibility: Eligibility;
   salary: SalaryYear[];
   afsYears: SalaryYear[];
+  /** Pay in effect in the last month worked. Sets the hourly rate for leave payouts and the pay earned in the retirement year. */
+  finalPay: SalaryYear | undefined;
   maximum: MaximumBenefit;
   options: OptionAmount[];
   chosen: OptionAmount;
@@ -358,7 +360,8 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
   const rules = tierRules(inputs.member.tier);
   // Complete fiscal years before the retirement month's fiscal year.
   const lastFullFY = fiscalYearOf(date) - 1;
-  const salary = salaryThrough(inputs, Math.max(lastFullFY, fiscalYearOf(inputs.today)));
+  const lastWorkedFY = fiscalYearOf(fromIndex(toIndex(date) - 1));
+  const salary = salaryThrough(inputs, Math.max(lastFullFY, lastWorkedFY, fiscalYearOf(inputs.today)));
   const capped = capEarnable(
     salary.filter((y) => y.fiscalYear <= lastFullFY),
     rules.earnableCap,
@@ -372,7 +375,8 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
 
   // Annuity savings: the member's RSA account at retirement.
   const actualYears = service.actualMonths / 12;
-  const priorYears = salary.filter((y) => y.fiscalYear < fiscalYearOf(inputs.today));
+  // RSA contributions come out of capped pay, so the estimate for earlier years starts from capped pay too.
+  const priorYears = capEarnable(salary, rules.earnableCap).filter((y) => y.fiscalYear < fiscalYearOf(inputs.today));
   const futureYears = capped.filter((y) => y.fiscalYear >= fiscalYearOf(inputs.today));
   const estimatedPrior =
     inputs.rsaAccountBalance ??
@@ -404,8 +408,11 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
   const share = chosen.retireeMonthly > 0 ? chosen.survivorMonthly / chosen.retireeMonthly : 0;
   const survivorMonthly = finalMonthly * share;
 
-  const lastBase = capped[capped.length - 1]?.base ?? 0;
-  const tax = computeTax({
+  const finalPay = salary.find((y) => y.fiscalYear === lastWorkedFY) ?? capped[capped.length - 1];
+  const lastBase = finalPay?.base ?? 0;
+  // Amounts here are in the retirement year's dollars.
+  const priceLevel = Math.pow(1 + inputs.assumptions.inflation, Math.max(0, date.year - inputs.today.year));
+  const tax = computeTaxNominal({
     filing: inputs.filing,
     calendarYear: date.year,
     over65Count: 0,
@@ -415,8 +422,8 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
     socialSecurity: 0,
     capitalGains: 0,
     earlyWithdrawalPenaltyBase: 0,
-  });
-  const bumped = computeTax({
+  }, priceLevel);
+  const bumped = computeTaxNominal({
     filing: inputs.filing,
     calendarYear: date.year,
     over65Count: 0,
@@ -426,7 +433,7 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
     socialSecurity: 0,
     capitalGains: 0,
     earlyWithdrawalPenaltyBase: 0,
-  });
+  }, priceLevel);
   // Sick leave cash is paid as wages, so Social Security (if the job is covered) and Medicare tax come out of it too.
   const payroll =
     (inputs.socialSecurity.cityJobCovered ? ruleValue<number>('tax:payroll.socialSecurityRate') : 0) + ruleValue<number>('tax:payroll.medicareRate');
@@ -452,6 +459,7 @@ export function computePension(inputs: ScenarioInputs, dateOverride?: YearMonth)
     eligibility: elig,
     salary: capped,
     afsYears,
+    finalPay,
     maximum,
     options,
     chosen,
@@ -523,7 +531,8 @@ export function resolveSocialSecurity(
   const spouseAge = monthsBetween(inputs.survivor.beneficiaryBirth, inputs.today) / 12;
   const spouseFuture = Array<number>(Math.max(0, Math.round(ss.spouse.stopAge - spouseAge))).fill(ss.spouse.currentEarnings);
   const member = detail(ss.member, inputs.member.birth.year, memberFuture);
-  const spouse = detail(ss.spouse, inputs.survivor.beneficiaryBirth.year, spouseFuture);
+  // A single filer has no spouse benefit.
+  const spouse = inputs.filing === 'mfj' ? detail(ss.spouse, inputs.survivor.beneficiaryBirth.year, spouseFuture) : null;
   return {
     benefits: {
       member: member && member.monthly > 0 ? { monthly: member.monthly, claimAge: ss.member.claimAge } : null,
@@ -559,6 +568,7 @@ export function planInputs(inputs: ScenarioInputs, pension: PensionResult, overr
     sickLeaveCashAfterTax: sickCash,
     leaveCashAfterTax: leave.chosen.netCash * (1 - leave.sickShare) * toToday,
     leaveDeferral: leave.chosen.deferred * toToday,
+    retirementYearWages: leave.otherWages * toToday,
     secondJob: inputs.secondJob.enabled ? { ...inputs.secondJob } : null,
     psoPremiumExclusion: inputs.psoPremiumExclusion,
     socialSecurity: resolveSocialSecurity(inputs, pension).benefits,
@@ -612,7 +622,7 @@ export interface LeaveResult {
 export function computeLeave(inputs: ScenarioInputs, pension: PensionResult): LeaveResult {
   const d = pension.retirementDate;
   const schedule = WORK_SCHEDULES[inputs.sickLeave.workSchedule];
-  const last = pension.salary[pension.salary.length - 1];
+  const last = pension.finalPay;
   const hourlyRate = (last?.base ?? 0) / schedule.hoursPerYear;
   const other = leavePayout(inputs.sickLeave.workSchedule, hourlyRate, inputs.leave);
   // Sick leave taken as cash (50%, Personnel Manual 10.7(H)) is paid with the other leave on the last check, so it is
@@ -643,19 +653,26 @@ export function computeLeave(inputs: ScenarioInputs, pension: PensionResult): Le
     priorYearWages: prior?.gross ?? 0,
   });
   const taxOn = (wages: number) =>
-    computeTax({
-      filing: inputs.filing,
-      calendarYear: d.year,
-      over65Count: 0,
-      pension: otherPension,
-      wages,
-      pretaxWithdrawals: 0,
-      socialSecurity: 0,
-      capitalGains: 0,
-      earlyWithdrawalPenaltyBase: 0,
-    }).total;
+    computeTaxNominal(
+      {
+        filing: inputs.filing,
+        calendarYear: d.year,
+        over65Count: 0,
+        pension: otherPension,
+        wages,
+        pretaxWithdrawals: 0,
+        socialSecurity: 0,
+        capitalGains: 0,
+        earlyWithdrawalPenaltyBase: 0,
+      },
+      nominal,
+    ).total;
   const baseTax = taxOn(otherWages);
-  const fica = inputs.socialSecurity.cityJobCovered ? payout.total * 0.0765 : payout.total * 0.0145;
+  // Social Security tax stops at the yearly wage maximum, which the year's regular pay uses first.
+  const ssRoom = Math.max(0, ruleValue<number>('social-security:taxableMax') * nominal - otherWages);
+  const fica =
+    payout.total * ruleValue<number>('tax:payroll.medicareRate') +
+    (inputs.socialSecurity.cityJobCovered ? Math.min(payout.total, ssRoom) * ruleValue<number>('tax:payroll.socialSecurityRate') : 0);
   const scenario = (deferred: number): LeaveScenario => {
     const incomeTax = taxOn(otherWages + payout.total - deferred) - baseTax;
     return { deferred, incomeTax, fica, netCash: payout.total - deferred - incomeTax - fica };
@@ -732,7 +749,8 @@ export function yearsToPayOff(balance: number, payment: number, rate: number): n
  * Where the PLOP goes. Rolled into a pre-tax account (traditional 457(b), IRA, TSP) it isn't taxed until withdrawn.
  * Paid to a taxable or Roth account it is federal income in the retirement year, on top of that year's pay and pension.
  * Alabama exempts it, as it does the monthly ERS pension.
- * No 10% early-withdrawal tax: public safety officers who separate at 50 or later, or with 25 years, are exempt.
+ * No 10% early-withdrawal tax is figured: public safety officers who separate in or after the year they turn 50, or with 25
+ * years of service under the plan, are exempt (IRC 72(t)(10)). `plopCashMayOwePenalty` flags anyone who may not be.
  */
 export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult, leave = computeLeave(inputs, pension)): PlopDestination {
   const lump = pension.plop.lumpSum;
@@ -751,18 +769,22 @@ export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult
   if (lump <= 0 || rollover) return { ...base, tax: 0, net: lump, leftover: lump };
   // The PLOP is an ERS benefit: federally taxable, but exempt from Alabama income tax like the monthly pension
   // (Code of Alabama 36-27-28; RSA tax letters say RSA benefits are "exempt from Alabama Income Tax").
+  // The leave payout lands in the same year, so the PLOP is taxed on top of it.
   const taxOn = (lumpSum: number) =>
-    computeTax({
-      filing: inputs.filing,
-      calendarYear: pension.retirementDate.year,
-      over65Count: 0,
-      pension: leave.otherPension + lumpSum,
-      wages: leave.otherWages,
-      pretaxWithdrawals: 0,
-      socialSecurity: 0,
-      capitalGains: 0,
-      earlyWithdrawalPenaltyBase: 0,
-    }).total;
+    computeTaxNominal(
+      {
+        filing: inputs.filing,
+        calendarYear: pension.retirementDate.year,
+        over65Count: 0,
+        pension: leave.otherPension + lumpSum,
+        wages: leave.otherWages + leave.payout.total - leave.chosen.deferred,
+        pretaxWithdrawals: 0,
+        socialSecurity: 0,
+        capitalGains: 0,
+        earlyWithdrawalPenaltyBase: 0,
+      },
+      Math.pow(1 + inputs.assumptions.inflation, Math.max(0, pension.retirementDate.year - inputs.today.year)),
+    ).total;
   const tax = taxOn(lump) - taxOn(0);
   const net = lump - tax;
   if (use === 'mortgage') {
@@ -779,6 +801,11 @@ export function plopToDestination(inputs: ScenarioInputs, pension: PensionResult
     return { ...base, tax, net, spent, leftover: net - spent };
   }
   return { ...base, tax, net, leftover: net };
+}
+
+/** True when a PLOP paid in cash may owe the 10% early-withdrawal tax: retiring before the year you turn 50 with under 25 years worked. */
+export function plopCashMayOwePenalty(inputs: ScenarioInputs, pension: PensionResult): boolean {
+  return pension.retirementDate.year - inputs.member.birth.year < 50 && pension.service.actualMonths < 25 * 12;
 }
 
 /** One line describing where a PLOP goes, for Compare. */
@@ -1042,6 +1069,7 @@ export function variantOf(
   planOverrides?: (p: PlanInputs) => Partial<PlanInputs>,
 ): Variant {
   const pension = computePension(inputs);
+  if (!pension.eligibility.eligible) note = [note, 'Not eligible to retire on this date'].filter(Boolean).join('. ');
   const base = planInputs(inputs, pension);
   const plan = { ...base, ...(planOverrides ? planOverrides(base) : {}) };
   const mc = monteCarlo(plan, paths);
@@ -1104,48 +1132,52 @@ const withAlloc = (accounts: Account[], kind: AccountKind, allocation: Account['
   accounts.map((a) => (a.kind === kind ? { ...a, allocation } : a));
 
 export function comparisons(inputs: ScenarioInputs, paths = 300): Comparison[] {
-  const base = computePension(inputs);
   const out: Comparison[] = [];
   const target = inputs.retirement.targetServiceYears;
+  const asCash: ScenarioInputs = { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'cash' } };
+  const asCredit: ScenarioInputs = { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'credit' } };
 
-  const full = variantOf(`${target} years`, { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'cash' } }, paths, 'Sick leave taken as cash');
-  const early = variantOf(
-    `${target - 1} years + sick leave`,
-    { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'credit' }, retirement: { ...inputs.retirement, targetServiceYears: target - 1 } },
-    paths,
-    'Sick leave converted to service credit',
-  );
-  const monthsLater = (full.retirementDate.year - early.retirementDate.year) * 12 + full.retirementDate.month - early.retirementDate.month;
-  out.push({
-    title: `Retire at ${target} years vs. one year earlier with sick leave credit`,
-    variants: [full, early],
-    breakdown: {
-      from: early.label,
-      to: full.label,
-      lines: explainDifference(early.plan, full.plan, [
-        {
-          label: `Working ${monthsLater} more month${monthsLater === 1 ? '' : 's'}: pay covers that time, you keep saving, and savings fund a shorter retirement`,
-          keys: ['retirementYear', 'firstYearPensionMonths', 'socialSecurity', 'secondJob'],
-        },
-        {
-          label: 'Bigger monthly pension (more service, stress credit and a later final average salary)',
-          keys: ['pensionMonthly', 'survivorMonthly', 'plopLumpSum'],
-        },
-        { label: 'Sick leave paid as cash instead of used for service credit', keys: ['sickLeaveCashAfterTax'] },
-        { label: 'Other leave payout (at a slightly higher hourly rate)', keys: ['leaveCashAfterTax', 'leaveDeferral'] },
-      ]),
-    },
-  });
+  // With an exact retirement month picked, "a year earlier" means 12 months before that month.
+  const picked = inputs.retirement.dateOverride;
+  const earlyDate = picked ? fromIndex(toIndex(picked) - 12) : null;
+  if (!earlyDate || toIndex(earlyDate) > toIndex(inputs.today)) {
+    const fullLabel = picked ? 'Your retirement month' : `${target} years`;
+    const full = variantOf(fullLabel, asCash, paths, 'Sick leave taken as cash');
+    const early = variantOf(
+      picked ? 'A year earlier + sick leave' : `${target - 1} years + sick leave`,
+      { ...asCredit, retirement: { ...inputs.retirement, targetServiceYears: target - 1, dateOverride: earlyDate } },
+      paths,
+      'Sick leave converted to service credit',
+    );
+    const monthsLater = toIndex(full.retirementDate) - toIndex(early.retirementDate);
+    out.push({
+      title: `Retire ${picked ? 'in your chosen month' : `at ${target} years`} vs. one year earlier with sick leave credit`,
+      variants: [full, early],
+      breakdown: {
+        from: early.label,
+        to: full.label,
+        lines: explainDifference(early.plan, full.plan, [
+          {
+            label: `Working ${monthsLater} more month${monthsLater === 1 ? '' : 's'}: pay covers that time, you keep saving, and savings fund a shorter retirement`,
+            keys: ['retirementYear', 'firstYearPensionMonths', 'socialSecurity', 'secondJob', 'retirementYearWages'],
+          },
+          {
+            label: 'Bigger monthly pension (more service, stress credit and a later final average salary)',
+            keys: ['pensionMonthly', 'survivorMonthly', 'plopLumpSum'],
+          },
+          { label: 'Sick leave paid as cash instead of used for service credit', keys: ['sickLeaveCashAfterTax'] },
+          { label: 'Other leave payout (at a slightly higher hourly rate)', keys: ['leaveCashAfterTax', 'leaveDeferral'] },
+        ]),
+      },
+    });
+  }
+  // Both options retire on the date the cash choice allows, so the only difference is what happens to the sick leave.
+  const cashDate = computePension(asCash).retirementDate;
   out.push({
     title: 'Sick leave: cash vs. service credit',
     variants: [
-      variantOf('Cash (50%)', { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'cash' } }, paths),
-      variantOf(
-        'Service credit',
-        { ...inputs, sickLeave: { ...inputs.sickLeave, choice: 'credit' }, retirement: { ...inputs.retirement, dateOverride: base.retirementDate } },
-        paths,
-        'Same retirement date, larger pension',
-      ),
+      variantOf('Cash (50%)', asCash, paths),
+      variantOf('Service credit', { ...asCredit, retirement: { ...inputs.retirement, dateOverride: cashDate } }, paths, 'Same retirement date, larger pension'),
     ],
   });
   if (inputs.pay.promotions.length > 0) {

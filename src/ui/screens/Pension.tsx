@@ -1,5 +1,5 @@
-import { deathByYear, inServiceDeathEligibility, plopCumulative, plopToDestination, PLOP_MORTGAGE, PLOP_PURCHASE, type ScenarioInputs, type ScenarioResult } from '../../engine/model';
-import { plopLimits } from '../../engine/plop';
+import { deathByYear, inServiceDeathEligibility, plopCashMayOwePenalty, plopCumulative, plopToDestination, PLOP_MORTGAGE, PLOP_PURCHASE, type ScenarioInputs, type ScenarioResult } from '../../engine/model';
+import { plopLimits, plopReductionPer1000 } from '../../engine/plop';
 import { WORK_SCHEDULES } from '../../engine/sickLeave';
 import { OPTION_LABELS, type SurvivorOption } from '../../engine/survivor';
 import { PlopChart, PurchasingPowerChart } from '../charts';
@@ -13,7 +13,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
   const p = result.pension;
   const a = inputs.assumptions;
   const sl = p.sickLeave;
-    const tier2 = inputs.member.tier === 'tier2';
+  const tier2 = inputs.member.tier === 'tier2';
   const limits = plopLimits(p.maximum.monthly);
   const death = deathByYear(inputs, p);
   const deathElig = inServiceDeathEligibility(inputs, p);
@@ -181,12 +181,13 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
                 straight into a Roth 457(b).
               </li>
               <li>
-                Withdrawals from an IRA before age 59½ usually owe a 10% extra tax, and the app models that. Money rolled into the 457(b) is kept in a separate
-                account. Ask your plan whether the 10% applies to it before 59½. The app assumes it doesn&apos;t.
+                Withdrawals from an IRA before age 59½ usually owe a 10% extra tax, and the app models that. Rolling it into the 457(b)
+                doesn&apos;t avoid that: the 457(b)&apos;s own money has no 10% tax after you leave the City, but money rolled in from another plan does until 59½
+                (IRS Topic 558). The app counts it that way and spends the 457(b)&apos;s own money first.
               </li>
             </ul>
             <p className="hint">
-              Sources: RSA, Partial Lump Sum Option Plan; IRS Topic 413, Rollovers from retirement plans; IRS Rollover Chart; IRS Publication 590-A.
+              Sources: RSA, Partial Lump Sum Option Plan; IRS Topic 413, Rollovers from retirement plans; IRS Topic 558, Additional tax on early distributions; IRS Rollover Chart; IRS Publication 590-A.
             </p>
           </ShowMath>
         )}
@@ -226,6 +227,14 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
                 : 'Choose your own traditional 457(b) or another pre-tax account of yours to roll it over tax-free.'}
           </Note>
         )}
+        {p.plop.lumpSum > 0 && !plopDest.rollover && plopCashMayOwePenalty(inputs, p) && (
+          <Note kind="warn">
+            You may also owe a 10% early-withdrawal tax on a PLOP paid to you, up to about {dollars(p.plop.lumpSum * 0.1)}. Public safety officers are exempt
+            if they leave in or after the year they turn 50, or with 25 years of service under the plan (IRS Topic 558). You would retire at{' '}
+            {Math.floor(p.ageAtRetirement)} with {years(p.service.actualMonths)} worked, and we haven&apos;t confirmed whether sick leave credit counts toward the 25. It is not in
+            the numbers here. Ask RSA or a tax advisor first.
+          </Note>
+        )}
         <NumberField
           label="Reduction per $1,000 from your letter (0 = RSA table)"
           value={inputs.plop.per1000Override ?? 0}
@@ -233,7 +242,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
           step={0.01}
           min={0}
           onChange={(v) => set((s) => ({ ...s, plop: { ...s.plop, per1000Override: v > 0 ? v : null } }))}
-          hint={`RSA table at age ${Math.floor(p.ageAtRetirement)}: $${p.plop.per1000.toFixed(2)} per month for each $1,000 (Maximum option).`}
+          hint={`RSA table at age ${Math.floor(p.ageAtRetirement)}: $${plopReductionPer1000(p.ageAtRetirement).toFixed(2)} per month for each $1,000 (Maximum option).`}
         />
         {p.plop.lumpSum > 0 && inputs.survivor.option !== 'maximum' && inputs.plop.per1000Override == null && (
           <Note kind="warn">
@@ -358,7 +367,7 @@ export function Pension({ inputs, result, set, onEditSchedule }: { inputs: Scena
 
       <Section title="Pension after retirement" who="you">
         <Toggle
-          label={`Assume a ${pct(a.pensionCola)} retiree COLA`}
+          label={`Assume a ${pct(a.pensionCola > 0 ? a.pensionCola : 0.01)} retiree COLA`}
           checked={a.pensionCola > 0}
           onChange={(on) => set((s) => ({ ...s, assumptions: { ...s.assumptions, pensionCola: on ? 0.01 : 0 } }))}
           hint="Retiree COLAs need the Legislature and the city council to approve and fund them. None are guaranteed."

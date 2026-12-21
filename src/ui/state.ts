@@ -1,5 +1,6 @@
 // Scenario state. Nothing leaves the browser: saving is opt-in to localStorage, or a JSON file the user exports.
 import { useEffect, useReducer } from 'react';
+import { sanitizeInputs } from './sanitize';
 import { defaultInputs, PRESETS, type PresetName, type ScenarioInputs, type SsPerson } from '../engine/model';
 
 const STORAGE_KEY = 'hfr-retirement-scenario-v1';
@@ -47,7 +48,9 @@ export function isSaveEnabled() {
 }
 
 /** Merge a saved or imported scenario over the defaults, so files from older versions still load. */
-export function fromSaved(saved: Partial<ScenarioInputs>): ScenarioInputs {
+export function fromSaved(input: Partial<ScenarioInputs>): ScenarioInputs {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('This file is not an HFR retirement scenario.');
+  const saved = input;
   const base = defaultInputs(today());
   const pay = { ...base.pay, ...(saved.pay ?? {}) } as ScenarioInputs['pay'] & { fitnessIncentivePct?: number };
   if (typeof pay.fitnessIncentive !== 'boolean') pay.fitnessIncentive = (pay.fitnessIncentivePct ?? 0.05) > 0;
@@ -74,7 +77,8 @@ export function fromSaved(saved: Partial<ScenarioInputs>): ScenarioInputs {
     spouse: person('spouse'),
   };
   // 457(b): older versions had one traditional account. Add an empty Roth 457(b) beside it.
-  let accounts = saved.accounts ?? base.accounts;
+  const savedAccounts = Array.isArray(saved.accounts) ? saved.accounts.filter((a) => a && typeof a === 'object') : [];
+  let accounts = savedAccounts.length ? savedAccounts : base.accounts;
   if (!accounts.some((a) => a.kind === 'roth457')) {
     const trad = accounts.find((a) => a.owner === 'member' && a.kind === '457b');
     accounts = [
@@ -92,7 +96,13 @@ export function fromSaved(saved: Partial<ScenarioInputs>): ScenarioInputs {
     source: savedIns.source ?? (hadManual ? ('manual' as const) : base.insurance.source),
     medicare: { ...base.insurance.medicare, ...(savedIns.medicare ?? {}) },
   };
-  return { ...base, ...saved, pay, sickLeave, socialSecurity, accounts, leave, insurance, today: today() };
+  return sanitizeInputs({ ...base, ...saved, pay, sickLeave, socialSecurity, accounts, leave, insurance, today: base.today }, base);
+}
+
+/** Forget everything saved on this device. Used by the error screen when saved inputs can't be shown. */
+export function clearSaved() {
+  safeSet(SAVE_FLAG, null);
+  safeSet(STORAGE_KEY, null);
 }
 
 function initial(): ScenarioInputs {
