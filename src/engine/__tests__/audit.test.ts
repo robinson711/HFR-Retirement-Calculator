@@ -1,9 +1,9 @@
 // Fixes from the December 2026 accuracy audit.
 import { project, sustainableSpending } from '../cashflow';
-import { computePension, deathByYear, defaultInputs, inServiceDeathEligibility, planInputs, plopToDestination, PLOP_PURCHASE, type ScenarioInputs } from '../model';
+import { computeLeave, computePension, deathByYear, defaultInputs, inServiceDeathEligibility, planInputs, plopToDestination, PLOP_PURCHASE, type ScenarioInputs } from '../model';
 import { averageFinalSalary } from '../pension';
 import { fiscalYearOf } from '../service';
-import { computeTax } from '../tax';
+import { computeTaxNominal } from '../tax';
 
 const base = (): ScenarioInputs => defaultInputs({ year: 2026, month: 12 });
 
@@ -13,10 +13,18 @@ describe('PLOP taxes', () => {
     const p = computePension(i);
     const d = plopToDestination(i, p);
     const year = p.retirementDate.year;
-    const without = computeTax({ filing: 'mfj', calendarYear: year, over65Count: 0, pension: p.finalMonthly * (13 - p.retirementDate.month), wages: 0, pretaxWithdrawals: 0, socialSecurity: 0, capitalGains: 0, earlyWithdrawalPenaltyBase: 0 });
-    const withLump = computeTax({ filing: 'mfj', calendarYear: year, over65Count: 0, pension: p.finalMonthly * (13 - p.retirementDate.month) + d.net + d.tax, wages: 0, pretaxWithdrawals: 0, socialSecurity: 0, capitalGains: 0, earlyWithdrawalPenaltyBase: 0 });
-    expect(withLump.alabama - without.alabama).toBe(0);
-    expect(d.tax).toBeCloseTo(withLump.federal - without.federal, 2);
+    // Taxed on top of the pension and the leave payout of the same year, with that year's price level.
+    const level = Math.pow(1 + i.assumptions.inflation, year - i.today.year);
+    const taxOn = (lump: number) =>
+      computeTaxNominal(
+        { filing: 'mfj', calendarYear: year, over65Count: 0, pension: p.finalMonthly * (13 - p.retirementDate.month) + lump, wages: computeLeave(i, p).payout.total, pretaxWithdrawals: 0, socialSecurity: 0, capitalGains: 0, earlyWithdrawalPenaltyBase: 0 },
+        level,
+      );
+    const without = taxOn(0);
+    const withLump = taxOn(p.plop.lumpSum);
+    // More federal tax can only lower Alabama's, because Alabama deducts it.
+    expect(withLump.alabama).toBeLessThanOrEqual(without.alabama);
+    expect(d.tax).toBeCloseTo(withLump.total - without.total, 2);
   });
 });
 

@@ -55,7 +55,7 @@ export function Plan({ inputs, result }: { inputs: ScenarioInputs; result: Scena
           ['Returns', `Stocks ${pct(a.returns.stocks.mean)} (volatility ${pct(a.returns.stocks.volatility)}), bonds ${pct(a.returns.bonds.mean)}, cash ${pct(a.returns.cash.mean)}`],
           ['Inflation', pct(a.inflation)],
           ['Pension COLA', `${pct(a.pensionCola)} (not guaranteed)`],
-          ['Taxes', '2026 federal brackets and Alabama rules, indexed to inflation'],
+          ['Taxes', '2026 federal brackets, indexed to inflation. Alabama amounts and the income limits for taxing Social Security are fixed in law, so they are not. Second-job pay also has 7.65% Social Security and Medicare tax'],
           ['Withdrawal order', completeOrder(inputs.withdrawalOrder).map((kind) => KIND_NAMES[kind]).join(' → ')],
         ]}
       />

@@ -1,6 +1,9 @@
 // Federal and Alabama income tax, simplified for retirement planning.
 // All amounts are in the dollars of the tax year the brackets come from (2026); the cash-flow model works in
-// today's dollars and assumes brackets are indexed to inflation, so the 2026 figures are used every year.
+// today's dollars and assumes federal brackets are indexed to inflation, so the 2026 figures are used every year.
+// Some amounts are fixed in law and never indexed: the Social Security taxation thresholds (IRC 86), the senior
+// deduction, and every Alabama bracket, deduction, exemption and exclusion. `priceLevel` shrinks those in today's
+// dollars. Callers holding a later year's dollars use `computeTaxNominal`.
 //
 // Federal (Rev. Proc. 2025-32): brackets, standard deduction, age-65 additional deduction, 0/15/20% capital
 // gains stacking, taxable Social Security (IRC 86). Enhanced senior deduction ($6,000, 2025-2028).
@@ -37,6 +40,8 @@ export interface TaxInput {
    * out of federal wages but not out of Alabama wages (State Comptroller W-2 memo).
    */
   alabamaOnlyWages?: number;
+  /** Prices in the tax year relative to today (1 = today). Amounts that the law does not index are divided by it. */
+  priceLevel?: number;
 }
 
 export interface TaxResult {
@@ -65,18 +70,18 @@ export function bracketTax(income: number, brackets: Brackets): number {
 }
 
 /** IRC 86: up to 85% of Social Security is taxable depending on provisional income. */
-export function taxableSocialSecurity(filing: FilingStatus, otherIncome: number, ss: number): number {
+export function taxableSocialSecurity(filing: FilingStatus, otherIncome: number, ss: number, priceLevel = 1): number {
   if (ss <= 0) return 0;
   const t = ruleValue<{ base1: Record<FilingStatus, number>; base2: Record<FilingStatus, number> }>('tax:federal.socialSecurityTaxable');
-  const b1 = t.base1[filing];
-  const b2 = t.base2[filing];
+  const b1 = t.base1[filing] / priceLevel;
+  const b2 = t.base2[filing] / priceLevel;
   const provisional = otherIncome + ss / 2;
   if (provisional <= b1) return 0;
   if (provisional <= b2) return Math.min(0.5 * ss, 0.5 * (provisional - b1));
   return Math.min(0.85 * ss, 0.85 * (provisional - b2) + Math.min(0.5 * ss, 0.5 * (b2 - b1)));
 }
 
-export function federalDeduction(filing: FilingStatus, over65Count: number, calendarYear: number, magi: number): number {
+export function federalDeduction(filing: FilingStatus, over65Count: number, calendarYear: number, magi: number, priceLevel = 1): number {
   const std = ruleValue<Record<FilingStatus, number>>('tax:federal.standardDeduction')[filing];
   const aged = ruleValue<{ married: number; unmarried: number }>('tax:federal.additionalAged');
   const perAged = filing === 'mfj' ? aged.married : aged.unmarried;
@@ -85,8 +90,8 @@ export function federalDeduction(filing: FilingStatus, over65Count: number, cale
   );
   let seniorDed = 0;
   if (calendarYear <= senior.lastYear && over65Count > 0) {
-    const threshold = filing === 'mfj' ? senior.phaseOutJoint : senior.phaseOutSingle;
-    const perPerson = Math.max(0, senior.amount - Math.max(0, magi - threshold) * senior.phaseOutRate);
+    const threshold = (filing === 'mfj' ? senior.phaseOutJoint : senior.phaseOutSingle) / priceLevel;
+    const perPerson = Math.max(0, senior.amount / priceLevel - Math.max(0, magi - threshold) * senior.phaseOutRate);
     seniorDed = perPerson * over65Count;
   }
   return std + perAged * over65Count + seniorDed;
@@ -94,13 +99,14 @@ export function federalDeduction(filing: FilingStatus, over65Count: number, cale
 
 export function computeTax(input: TaxInput): TaxResult {
   const { filing } = input;
+  const level = input.priceLevel && input.priceLevel > 0 ? input.priceLevel : 1;
   // Federal
   const pso = Math.min(Math.max(0, input.psoExclusion ?? 0), input.pension + input.pretaxWithdrawals);
   const otherForSS = input.pension + input.wages + input.pretaxWithdrawals - pso + input.capitalGains;
-  const taxableSS = taxableSocialSecurity(filing, otherForSS, input.socialSecurity);
+  const taxableSS = taxableSocialSecurity(filing, otherForSS, input.socialSecurity, level);
   const ordinaryGross = input.pension + input.wages + input.pretaxWithdrawals - pso + taxableSS;
   const magi = ordinaryGross + input.capitalGains;
-  const deduction = federalDeduction(filing, input.over65Count, input.calendarYear, magi);
+  const deduction = federalDeduction(filing, input.over65Count, input.calendarYear, magi, level);
   const ordinaryTaxable = Math.max(0, ordinaryGross - deduction);
   const leftoverDeduction = Math.max(0, deduction - ordinaryGross);
   const gainsTaxable = Math.max(0, input.capitalGains - leftoverDeduction);
@@ -115,14 +121,14 @@ export function computeTax(input: TaxInput): TaxResult {
   const penalty = input.earlyWithdrawalPenaltyBase * 0.1;
   const federal = federalOrdinary + federalCapitalGains + penalty;
 
-  // Alabama: pension and Social Security exempt.
-  const exclusion = ruleValue<number>('tax:alabama.retirementExclusion');
+  // Alabama: pension and Social Security exempt. None of its amounts are indexed to inflation.
+  const exclusion = ruleValue<number>('tax:alabama.retirementExclusion') / level;
   const alRetirement = Math.max(0, input.pretaxWithdrawals - exclusion * input.over65Count);
   const alGross = input.wages + Math.max(0, input.alabamaOnlyWages ?? 0) + alRetirement + input.capitalGains;
-  const alStd = ruleValue<Record<FilingStatus, number>>('tax:alabama.standardDeduction')[filing];
-  const alPersonal = ruleValue<Record<FilingStatus, number>>('tax:alabama.personalExemption')[filing];
+  const alStd = ruleValue<Record<FilingStatus, number>>('tax:alabama.standardDeduction')[filing] / level;
+  const alPersonal = ruleValue<Record<FilingStatus, number>>('tax:alabama.personalExemption')[filing] / level;
   const alTaxable = Math.max(0, alGross - federal - alStd - alPersonal);
-  const alRates = ruleValue<Record<FilingStatus, Brackets>>('tax:alabama.rates')[filing];
+  const alRates = ruleValue<Record<FilingStatus, Brackets>>('tax:alabama.rates')[filing].map(([floor, rate]) => [floor / level, rate] as [number, number]);
   const alabama = bracketTax(alTaxable, alRates);
 
   return {
@@ -136,6 +142,28 @@ export function computeTax(input: TaxInput): TaxResult {
     federalTaxableIncome: ordinaryTaxable + gainsTaxable,
     alabamaTaxableIncome: alTaxable,
   };
+}
+
+/**
+ * Tax on amounts in a later year's dollars. The brackets are today's, so the income is brought back to today's dollars
+ * (`priceLevel` = that year's prices / today's), taxed, and the tax carried forward again. Without this, ordinary
+ * inflation would push the same income into higher brackets.
+ */
+export function computeTaxNominal(input: TaxInput, priceLevel: number): TaxResult {
+  const d = priceLevel > 0 ? priceLevel : 1;
+  const real = computeTax({
+    ...input,
+    pension: input.pension / d,
+    wages: input.wages / d,
+    pretaxWithdrawals: input.pretaxWithdrawals / d,
+    socialSecurity: input.socialSecurity / d,
+    capitalGains: input.capitalGains / d,
+    earlyWithdrawalPenaltyBase: input.earlyWithdrawalPenaltyBase / d,
+    psoExclusion: (input.psoExclusion ?? 0) / d,
+    alabamaOnlyWages: (input.alabamaOnlyWages ?? 0) / d,
+    priceLevel: d,
+  });
+  return Object.fromEntries(Object.entries(real).map(([key, v]) => [key, (v as number) * d])) as unknown as TaxResult;
 }
 
 /** Marginal combined rate on an extra dollar of a given kind of income (finite difference). */

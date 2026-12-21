@@ -5,7 +5,7 @@
     "federal.year": {
       "label": "Federal tax year of the figures below",
       "value": 2026,
-      "unit": "tax year; later years are indexed by the inflation assumption",
+      "unit": "tax year; later years are indexed by the inflation assumption, except amounts marked not indexed",
       "source": "irs-2026",
       "citation": "Rev. Proc. 2025-32",
       "status": "verified"
@@ -67,12 +67,28 @@
       "status": "estimate"
     },
     "federal.457bNoPenalty": {
-      "label": "457(b) withdrawals after separation have no 10% early withdrawal penalty",
+      "label": "457(b) withdrawals after separation have no 10% early withdrawal penalty, except money rolled in from another plan",
       "value": true,
-      "unit": "",
-      "source": "irs-457b",
-      "citation": "IRS, IRC 457(b) Deferred Compensation Plans: 457(b) distributions are not subject to the 10% additional tax",
-      "status": "estimate"
+      "unit": "a PLOP rolled into the 457(b) is still subject to the 10% tax before 59½. The app draws the 457(b)'s own money first",
+      "source": "irs-tc558",
+      "citation": "IRS Topic 558: a governmental 457 plan's distributions aren't subject to the 10% tax, except 'any distribution attributable to amounts the section 457 plan received in a direct transfer or rollover' from a qualified plan",
+      "status": "verified"
+    },
+    "federal.publicSafetyAge50": {
+      "label": "Public safety officers: no 10% early withdrawal tax on plan money after leaving in or after the year they turn 50, or with 25 years of service",
+      "value": { "age": 50, "years": 25 },
+      "unit": "whichever comes first, for distributions from the governmental plan (the RSA pension and a PLOP paid in cash). It does not carry over to an IRA or 457(b) after a rollover. Whether sick leave credit counts toward the 25 years is not confirmed",
+      "source": "irs-tc558",
+      "citation": "IRS Topic 558; IRC 72(t)(10)",
+      "status": "verified"
+    },
+    "alabama.notIndexed": {
+      "label": "Alabama brackets, standard deduction and exemptions are not indexed to inflation",
+      "value": true,
+      "unit": "so in today's dollars they shrink each year",
+      "source": "tax-foundation-al",
+      "citation": "State tax index, Alabama individual income taxes: brackets, standard deduction and personal exemption indexed for inflation: No",
+      "status": "verified"
     },
     "alabama.rates": {
       "label": "Alabama income tax rates",

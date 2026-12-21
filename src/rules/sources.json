@@ -72,6 +72,18 @@
       "asOf": "2026-11-25",
       "note": "Not yet read directly; thresholds are set in statute (IRC 86)."
     },
+    "irs-tc558": {
+      "title": "Topic no. 558, Additional tax on early distributions from retirement plans other than IRAs",
+      "publisher": "Internal Revenue Service",
+      "url": "https://www.irs.gov/taxtopics/tc558",
+      "asOf": "2026-12-21"
+    },
+    "tax-foundation-al": {
+      "title": "State Tax Index: Alabama individual income taxes",
+      "publisher": "Tax Foundation",
+      "url": "https://taxfoundation.org/state-tax-index/states/alabama/individual-income-taxes/",
+      "asOf": "2026-12-21"
+    },
     "irs-457b": {
       "title": "IRC 457(b) Deferred Compensation Plans",
       "publisher": "Internal Revenue Service",

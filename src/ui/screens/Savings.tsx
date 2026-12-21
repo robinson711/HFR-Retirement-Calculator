@@ -9,6 +9,7 @@ import {
   type SsDetail,
   type SsPerson,
 } from '../../engine/model';
+import { ruleValue } from '../../engine/rules';
 import { MoneyField, Note, NumberField, PercentField, Section, SelectField, ShowMath, Toggle, WhoBadge } from '../components';
 import { dollars, k, monthly } from '../format';
 import type { Setter } from './You';
@@ -27,6 +28,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
   const total = inputs.accounts.reduce((s, a) => s + (a.notHeld ? 0 : a.balance), 0);
   const a = inputs.assumptions;
   const ss = resolveSocialSecurity(inputs, result.pension);
+  const earningsLimit = ruleValue<number>('rsa-ers:reemployment.earningsLimit');
   return (
     <div className="grid">
       <Section title="Savings accounts">
@@ -123,7 +125,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
             ['taxable,roth457,roth,457b,pretax', 'Taxable, then Roth, then pre-tax'],
           ]}
           onChange={(v) => set((s) => ({ ...s, withdrawalOrder: v.split(',') as AccountKind[] }))}
-          hint="457(b) withdrawals after you leave the city have no 10% early withdrawal penalty. IRA withdrawals before 59½ usually do."
+          hint="457(b) withdrawals after you leave the city have no 10% early withdrawal penalty, except money rolled in from another plan, such as a PLOP. IRA withdrawals before 59½ usually do."
         />
       </Section>
 
@@ -161,9 +163,15 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
                   onChange={(fullTime) => set((s) => ({ ...s, secondJob: { ...s.secondJob, fullTime } }))}
                 />
                 <Note kind="warn">
-                  Full-time work for any RSA participating employer suspends your pension. Part-time work is allowed only under RSA's yearly earnings limit
-                  (check RSA's website for this year's figure) and after a 30-day break. Private-sector work has no limit.
+                  Full-time work for any RSA participating employer suspends your pension. Part-time work is allowed only under RSA&apos;s yearly earnings limit
+                  ({dollars(earningsLimit)} in 2026; RSA sets it each year) and after a 30-day break. Private-sector work has no limit.
                 </Note>
+                {!inputs.secondJob.fullTime && inputs.secondJob.annual > earningsLimit && (
+                  <Note kind="warn">
+                    {dollars(inputs.secondJob.annual)} a year is over RSA&apos;s {dollars(earningsLimit)} limit. The estimate still pays your full pension, but RSA would
+                    suspend it once you pass the limit.
+                  </Note>
+                )}
               </>
             )}
           </>
@@ -176,7 +184,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
           hint="Check your pay stub for a Social Security or OASDI deduction."
         />
         <SocialSecurityPerson who="member" person={inputs.socialSecurity.member} detail={ss.member} set={set} />
-        <SocialSecurityPerson who="spouse" person={inputs.socialSecurity.spouse} detail={ss.spouse} set={set} />
+        {inputs.filing === 'mfj' && <SocialSecurityPerson who="spouse" person={inputs.socialSecurity.spouse} detail={ss.spouse} set={set} />}
       </Section>
 
       <Section title="Spending in retirement">
@@ -194,6 +202,7 @@ export function Savings({ inputs, result, set, onPreset }: { inputs: ScenarioInp
         />
         <MoneyField
           label="Healthcare per year after 65"
+          hint={inputs.filing === 'mfj' ? 'Enter both figures for the two of you together. Each of you moves to the after-65 cost at your own 65th birthday, so if one of you is older, the years in between use half of each.' : undefined}
           value={inputs.expenses.healthPost65}
           step={500}
           onChange={(healthPost65) => set((s) => ({ ...s, expenses: { ...s.expenses, healthPost65 } }))}
@@ -339,7 +348,7 @@ function DeferredComp({ inputs, set }: { inputs: ScenarioInputs; set: Setter }) 
           {Math.abs(allocSum - 1) > 0.001 && <Note kind="warn">Stocks, bonds and cash add up to {Math.round(allocSum * 100)}%, not 100%.</Note>}
           <p className="hint">
             Traditional withdrawals are taxed as income. Roth withdrawals are tax-free once you are 59½ and the Roth account is 5 years old (the app treats them
-            as tax-free, even before 59½ or 5 years, when part of a withdrawal can be taxed). The yearly IRS limit covers both together. Neither has the 10% early withdrawal penalty after you leave the City.
+            as tax-free, even before 59½ or 5 years, when part of a withdrawal can be taxed). The yearly IRS limit covers both together. Neither has the 10% early withdrawal penalty after you leave the City, except on money rolled in from another plan before you are 59½.
           </p>
         </>
       )}
@@ -398,7 +407,7 @@ function SocialSecurityPerson({ who, person, detail, set }: { who: 'member' | 's
                 />
               </div>
               {you ? (
-                <p className="hint">Your future City pay comes from the pay and promotion plan on the first tab, plus any second job below.</p>
+                <p className="hint">Your future City pay comes from the pay and promotion plan on the first tab, plus any second job above.</p>
               ) : (
                 <div className="row wrap">
                   <MoneyField

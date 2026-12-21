@@ -328,6 +328,8 @@ export function MonthYearField({ label, value, onChange, hint }: { label: string
   const id = useId();
   const year = useNumberDraft({ value: value.year, onChange: (y) => onChange({ ...value, year: Math.round(y) }), min: 1930, max: 2100, required: true });
   const msgId = year.error ? `${id}-msg` : undefined;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const describedBy = [msgId, hintId].filter(Boolean).join(' ') || undefined;
   return (
     <fieldset className={`field monthyear${year.error ? ' invalid' : ''}`}>
       <legend>
@@ -358,7 +360,7 @@ export function MonthYearField({ label, value, onChange, hint }: { label: string
           value={year.draft}
           aria-required
           aria-invalid={year.error ? true : undefined}
-          aria-describedby={msgId}
+          aria-describedby={describedBy}
           onChange={(e) => year.commit(e.target.value)}
           onBlur={year.blur}
           onKeyDown={(e) => {
@@ -374,7 +376,11 @@ export function MonthYearField({ label, value, onChange, hint }: { label: string
           {year.error.replace('Enter a number', 'Enter a year')}
         </div>
       )}
-      {hint && <div className="hint">{hint}</div>}
+      {hint && (
+        <div className="hint" id={hintId}>
+          {hint}
+        </div>
+      )}
     </fieldset>
   );
 }

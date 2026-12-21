@@ -135,7 +135,7 @@ export function BalanceChart({ data }: { data: Array<{ age: number; p10: number;
 export function PurchasingPowerChart({ data }: { data: Array<{ age: number; nominal: number; real: number }> }) {
   const p = usePalette();
   return (
-    <Frame title="Pension purchasing power" description="Monthly pension as paid, and what it buys in today's dollars when there is no cost-of-living raise.">
+    <Frame title="Pension purchasing power" description="Monthly pension as paid, and what it buys in today's dollars, using your retiree COLA assumption (0% unless you change it).">
       <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
         <CartesianGrid stroke={p.grid} strokeDasharray="3 4" vertical={false} />
         <XAxis dataKey="age" stroke={p.grid} tickLine={false} tick={{ fill: p.text, fontSize: 12 }} />

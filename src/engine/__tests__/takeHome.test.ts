@@ -42,7 +42,12 @@ describe('take-home pay, working vs. retired', () => {
       working: { ...base.working, gross: 160000, rsaContribution: 13600, traditional457: 12000, socialSecurityMax: 369000 },
       retired: { ...base.retired, pension: 100000 },
     });
-    expect(later.workingNet).toBeCloseTo(2 * takeHome(base).workingNet, 2);
+    const now = takeHome(base);
+    expect(line(later, 'federal').working).toBeCloseTo(2 * line(now, 'federal').working, 2);
+    // Alabama's brackets and deductions are not indexed, so its tax grows a little faster than prices.
+    const extra = line(later, 'alabama').working - 2 * line(now, 'alabama').working;
+    expect(extra).toBeCloseTo(480, 2);
+    expect(later.workingNet).toBeCloseTo(2 * now.workingNet - extra, 2);
     expect(later.retiredNet).toBeCloseTo(2 * takeHome(base).retiredNet, 2);
   });
   it('applies the PSO premium exclusion to the pension only', () => {
